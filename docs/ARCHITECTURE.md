@@ -31,9 +31,15 @@ Save as new page uses the existing editor-output pipeline and inserts a new ID i
 
 This allows the Preview action to reopen a page and change readability or corner correction without retaining a second full-resolution source canvas for every page.
 
+## Batch import and drag transactions
+
+A bulk-import choice belongs to the current queue only. Each accepted page captures its own source, corners, rotation and output. Single-file review and unreadable files clear the automatic mode. Decoding, rendering and encoding have queue identity checks; cancel drops an in-flight result even when another batch starts immediately.
+
+Drag previews only change presentation until pointer release over a valid slot. A floating copy owns the grab offset; the grid retains its layout and moves neighbors visually using measured slots. Committing replaces page order once by ID and invalidates the old PDF. Drag cancellation does not touch export or delete Undo state.
+
 ## Output sizing
 
-The 1 MB / 2 MB presets budget bytes per page and reduce JPEG quality first, then raster dimensions. The generated PDF is measured after creation; if necessary, a tighter pass is attempted. The final readiness panel reports actual output size and whether the selected target was met.
+Size limits budget bytes per page and reduce JPEG quality first, then raster dimensions. The final PDF is measured in bytes; a tighter pass can use the measured PDF overhead. Input uses decimal KB/MB for custom limits and preserves existing binary preset values. A generation snapshot cannot replace the current result if the page order, content or options changed meanwhile.
 
 ## Privacy boundary
 
@@ -42,3 +48,4 @@ Runtime network access is blocked by CSP with `connect-src 'none'`. Camera frame
 ## Release parity
 
 The default PowerShell build also refreshes root `document-scanner.html`, which is the Browser Kitty catalog entry. `-OutputDirectory` can build both variants and manifests elsewhere without touching the default artifacts or root release. Verification compares the root alias, decoded self-extract payload, SHA-256 hashes, and byte sizes. The aggregate check runs workflow tests against source and all three shipped HTML paths, plus isolated default/custom build and drift-rejection regressions.
+\nA main push with an increased stable version and matching release notes triggers the read-only validation job. It rebuilds that exact commit, matches the committed HTML apart from fresh UTC and platform line endings, and validates the ZIP and checksums. A separate writer validates the artifact digest, refuses a moved main or a mismatched tag (including annotated tags), and publishes only after confirming all uploaded assets. Keeping the verified committed distributions makes retries byte-identical while the actual displayed standalone UTC stays accurate.\n

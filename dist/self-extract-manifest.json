@@ -1,8 +1,8 @@
 {
-  "generatedAtUtc": "2026-11-13T15:36:30.9201210Z",
-  "sourceBytes": 144480,
-  "compressedBytes": 39733,
-  "selfExtractBytes": 54006,
-  "sourceSha256": "9d5a5f4ab23706ace527a8018ccb255177f5207e80e041bcdcb495f75d6e8fc8",
-  "selfExtractSha256": "644858940244e072ce9462606edf515f6c5763205c48dd3157a17ad2b2d63b9c"
+  "generatedAtUtc": "2026-12-16T13:54:09.9195045Z",
+  "sourceBytes": 187634,
+  "compressedBytes": 50421,
+  "selfExtractBytes": 68254,
+  "sourceSha256": "0c3e2dcad0ced5d9e487a4c19519b6e173ce90fa521f17124d06da8b9ff75b17",
+  "selfExtractSha256": "d09f7da8053e0f86c64e62dd7687b8950ab76e9bdd21c5430e8ac2a66dd03fe1"
 }

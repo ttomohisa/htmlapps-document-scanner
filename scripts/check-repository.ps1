@@ -19,6 +19,6 @@ foreach ($HelpArtifact in @("src/index.template.html", "dist/index.html", "dist/
   if ($LASTEXITCODE -ne 0) { throw "Help copy regression failed: $HelpArtifact" }
 }
 
-# Header icons and version visibility across source and generated releases.
+# Header, Help, license and build information across all variants.
 & node (Join-Path $Root "scripts/test-header-ui.cjs")
 if ($LASTEXITCODE -ne 0) { throw "Header UI regression failed." }

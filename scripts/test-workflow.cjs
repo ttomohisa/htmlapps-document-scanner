@@ -14,7 +14,7 @@ if (!html.includes('// APP:BEGIN')) {
 const app = html.slice(html.indexOf('// APP:BEGIN'), html.indexOf('\napplyI18n();'));
 const plain = value => JSON.parse(JSON.stringify(value));
 const tick = () => new Promise(resolve => setImmediate(resolve));
-function harness() {
+function harness({ realDetection = false } = {}) {
   const elements = new Map(), revoked = [], downloads = [], shared = [];
   function element(tag = '') {
     const classes = new Set(), listeners = new Map();
@@ -22,6 +22,7 @@ function harness() {
       classList: { add: x => classes.add(x), remove: x => classes.delete(x), contains: x => classes.has(x), toggle(x, on = !classes.has(x)) { on ? classes.add(x) : classes.delete(x); } },
       addEventListener(name, fn) { listeners.set(name, fn); }, fire(name, event = {}) { return listeners.get(name)?.({ type: name, target: el, preventDefault() {}, ...event }); },
       removeEventListener(name) { listeners.delete(name); }, hasListener(name) { return listeners.has(name); }, setPointerCapture(id) { this.capture=id; }, releasePointerCapture() { this.capture=null; }, setAttribute(name, value) { this[name] = value; }, appendChild(child) { (this.children ||= []).push(child); }, remove() {}, focus() {},
+      removeAttribute(name) { delete this[name]; },
       click() { if (tag === 'a') downloads.push({ url: this.href, name: this.download }); return this.fire('click'); },
       showModal() { this.open = true; }, close() { this.open = false; this.fire('close'); },
       getBoundingClientRect() { return { width: 900, height: 600, top: 0, left: 0 }; }
@@ -50,13 +51,107 @@ function harness() {
   });
   vm.runInContext(app, c);
   const run = code => vm.runInContext(code, c);
-  run(`globalThis.renderRealPages=renderPages; renderPages=()=>{}; resetEditorView=()=>{}; detectDocument=c=>({corners:defaultCorners(c.width,c.height),confidence:.8}); fileToBitmap=async file=>{if(file.bad)throw Error('decode');return {width:1000,height:700,close(){}}};`);
+  run(`globalThis.renderRealPages=renderPages; renderPages=()=>{}; resetEditorView=()=>{}; fileToBitmap=async file=>{if(file.bad)throw Error('decode');return {width:1000,height:700,close(){}}};`);
+  if (!realDetection) run('detectDocument=c=>({corners:defaultCorners(c.width,c.height),confidence:.8})');
   $('#paperSelect').value = 'a4'; $('#colorSelect').value = 'page'; $('#limitSelect').value = '0';
   return { $, c, run, state: run('state'), revoked, downloads, shared, element };
 }
 function pdf(h) { const blob = new Blob(['existing-pdf'], { type: 'application/pdf' }); h.state.lastPdf = { blob, url: 'blob:existing', name: 'document.pdf', limit: 0 }; h.$('#filenameInput').value = 'document.pdf'; return blob; }
 function page(id) { return { id, canvas: { width: 1000, height: 700 }, filter: 'none', rotation: 1, sourceBlob: new Blob(['source']), corners: [{x:0,y:0},{x:1000,y:0},{x:1000,y:700},{x:0,y:700}] }; }
 const files = n => Array.from({ length: n }, (_, i) => ({ name: `page-${i + 1}.png` }));
+
+test('Failed detection preserves the full original image on import and redetection', async () => {
+  const h = harness({ realDetection: true });
+  const source = h.element('canvas');
+  source.width = 601; source.height = 841;
+  h.c.source = source;
+  const done = h.run("openEditorFromSource(source, 'borderless.png')");
+  const full = [{x:0,y:0}, {x:601,y:0}, {x:601,y:841}, {x:0,y:841}];
+  assert.equal(h.state.editor.view, 'corners');
+  assert.deepEqual(plain(h.state.editor.corners), full);
+  h.state.editor.corners[0] = {x:20,y:15};
+  h.$('#resetCornersBtn').click();
+  assert.deepEqual(plain(h.state.editor.corners), full);
+  h.$('#editorCloseBtn').click();
+  await done;
+});
+
+test('Submission shortcuts combine independently and Standard restores the defaults', () => {
+  const h = harness();
+  const settings = () => ['paperSelect', 'colorSelect', 'limitSelect'].map(id => h.$('#'+id).value);
+  h.run("applyPreset('1mb'); applyPreset('bw')");
+  assert.deepEqual(settings(), ['a4', 'bw', '1048576']);
+  h.$('#paperSelect').value = 'original';
+  h.run("applyPreset('2mb')");
+  assert.deepEqual(settings(), ['original', 'bw', '2097152']);
+  h.run("applyPreset('a4')");
+  assert.deepEqual(settings(), ['a4', 'bw', '2097152']);
+  h.run("applyPreset('standard')");
+  assert.deepEqual(settings(), ['a4', 'page', '0']);
+});
+
+test('Size check distinguishes no limit, exact limit, and over limit', () => {
+  const h = harness();
+  h.state.lang = 'en';
+  for (const [size, limit, label] of [[1400, 0, 'No size limit set'], [1000, 1000, 'Within size limit'], [1001, 1000, 'Above size limit']]) {
+    h.run(`renderChecks(${size}, ${limit})`);
+    assert.ok(h.$('#checks').innerHTML.includes(label), label);
+  }
+});
+
+test('Reapplying an active requirement keeps the PDF available for review', async () => {
+  const h = harness();
+  h.state.pages = [smallPage(h, 'one')];
+  h.run("applyPreset('bw')");
+  await h.run('generatePdf()');
+  const completed = h.state.lastPdf;
+  h.run("applyPreset('bw'); applyPreset('a4')");
+  assert.equal(h.state.lastPdf, completed);
+  assert.equal(h.$('#previewPdfLink').href, completed.url);
+});
+
+test('Generated PDF preview uses the download URL and invalidation clears it', async () => {
+  const h = harness();
+  h.state.pages = [smallPage(h, 'one')];
+  await h.run('generatePdf()');
+  h.run('downloadPdf()');
+  assert.equal(h.$('#previewPdfLink').href, h.downloads[0].url);
+  h.$('#colorSelect').fire('change');
+  assert.equal(h.$('#previewPdfLink').href, undefined);
+  assert.ok(h.revoked.includes(h.downloads[0].url));
+});
+
+test('Mobile navigation cancels a pending shutter and requires fresh stable frames on return', async () => {
+  const h = harness();
+  h.c.innerWidth = 390;
+  Object.assign(h.$('#video'), {readyState: 4, videoWidth: 320, videoHeight: 240});
+  h.state.stream = {};
+  h.run('drawGuide=()=>{}; captureFrame=()=>captures++; globalThis.captures=0; setAutoCapture(true)');
+  const timers = new Map();
+  let nextId = 0;
+  h.c.setTimeout = (fn, ms) => { const id = ++nextId; if (ms === 220) timers.set(id, fn); return id; };
+  h.c.clearTimeout = id => timers.delete(id);
+  const frame = () => h.run('analyzeVideoFrame()');
+  const flushShutter = async () => {
+    for (const [id, fn] of timers) { timers.delete(id); fn(); }
+    await tick();
+  };
+  await frame(); await frame(); const pending = frame();
+  assert.equal(timers.size, 1);
+  h.run("setMobileView('exportSection', false); setMobileView('scanSection', false)");
+  await flushShutter(); await pending;
+  assert.equal(h.c.captures, 0);
+  for (const view of ['pagesSection', 'exportSection']) {
+    h.run(`setMobileView('${view}', false)`);
+    for (let i=0; i<4; i++) { const f=frame(); await flushShutter(); await f; }
+    assert.equal(h.c.captures, 0);
+  }
+  h.run("setMobileView('scanSection', false)");
+  await frame(); await frame(); await flushShutter();
+  assert.equal(h.c.captures, 0);
+  const fresh = frame(); await flushShutter(); await fresh;
+  assert.equal(h.c.captures, 1);
+});
 
 test('Full image retains exact source boundaries and dimensions', () => {
   const h = harness(); h.state.editor = { source: { width: 1000, height: 700 } };
@@ -200,6 +295,7 @@ test('Language switching refreshes existing page labels and camera-error details
 function dragHarness() {
  const h=harness(); h.state.pages=[page('a'),page('b'),page('c')]; const blob=pdf(h);
  const cards=['a','b','c'].map((id,i)=>{const x=h.element();x.dataset.id=id;x.getBoundingClientRect=()=>({left:i*100,top:0,right:i*100+80,bottom:100,width:80,height:100});return x});
+ for(const card of cards)card.cloneNode=()=>h.element('article');
  h.c.document.querySelectorAll=sel=>sel==='.page-card'?cards:[];
  Object.assign(h.c,{scrollX:0,scrollY:0,innerHeight:800});
  const frames=new Map();let frameId=0;h.c.requestAnimationFrame=fn=>{frames.set(++frameId,fn);return frameId};h.c.cancelAnimationFrame=id=>frames.delete(id);h.c.window.scrollBy=()=>{};
@@ -415,7 +511,8 @@ for (const id of ['#desktopCameraPowerBtn', '#mobileCameraPowerBtn', '#mobileSta
 
 // CSS contracts complement native geometry checks; this harness does not perform layout.
 const auditCss = html.match(/<style>([\s\S]*?)<\/style>/)[1];
-const mobileAuditCss = auditCss.slice(auditCss.indexOf('@media(max-width:600px)'), auditCss.indexOf('@media(max-width:360px)'));
+const mobileAuditStart = auditCss.indexOf('@media(max-width:600px)');
+const mobileAuditCss = auditCss.slice(mobileAuditStart, auditCss.indexOf('@media(max-width:360px)', mobileAuditStart));
 function auditRule(css, selector) {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const match = css.match(new RegExp(escaped + '\\s*\\{([^}]+)\\}'));
@@ -430,19 +527,21 @@ test('Mobile camera-off content can grow and keeps ordinary vertical scrolling',
   const rule = auditRule(mobileAuditCss, '.camera-preview-shell.camera-off');
   assert.match(rule, /height\s*:\s*auto/);
   assert.match(rule, /touch-action\s*:\s*pan-y/);
-  const empty = auditRule(mobileAuditCss, '.camera-preview-shell.camera-off .camera-empty');
+  const empty = auditRule(mobileAuditCss, '.camera-off :is(.camera-empty,.camera-error)');
   assert.match(empty, /position\s*:\s*relative/);
-  assert.match(empty, /min-height\s*:\s*inherit/);
+  assert.match(rule, /min-height\s*:\s*calc\(100dvh/);
 });
 test('Mobile camera-off dock exposes the existing Image action without live-camera controls', () => {
   const rule = auditRule(mobileAuditCss, '.camera-preview-shell.camera-off .camera-bottom');
   assert.match(rule, /opacity\s*:\s*1/);
   assert.match(rule, /pointer-events\s*:\s*auto/);
-  assert.match(rule, /grid-template-columns\s*:\s*1fr/);
-  for (const id of ['torchBtn','shutterBtn','mobileAutoBtn','switchCameraBtn']) {
-    assert.match(mobileAuditCss, new RegExp('\\.camera-preview-shell\\.camera-off #' + id));
-  }
-  assert.doesNotMatch(mobileAuditCss, /camera-off #importRoundBtn[^}]*display\s*:\s*none/);
+  assert.match(rule, /position\s*:\s*relative/);
+  assert.match(rule, /flex-wrap\s*:\s*wrap/);
+  const live = auditRule(mobileAuditCss, '.camera-off :is(#torchBtn,#shutterBtn,#mobileAutoBtn,#switchCameraBtn)');
+  assert.match(live, /display\s*:\s*none/);
+  const pickers = auditRule(mobileAuditCss, '.camera-off #importRoundBtn, .camera-off #mobileImportFallbackBtn');
+  assert.match(pickers, /display\s*:\s*inline-flex/);
+  assert.match(pickers, /min-height\s*:\s*44px/);
   assert.match(auditCss, /\.camera-preview-shell\.camera-off \.camera-bottom[^}]*opacity:0/,
     'desktop camera-off dock remains hidden; its separate import control is unchanged');
 });
@@ -552,4 +651,105 @@ test('Deleting the only page uses visible fallback; cancellation preserves its o
 test('Pending Rotate and confirmed Delete cannot steal focus from a newer modal',async()=>{
   const h=editorFocusHarness(),a=smallPage(h,'a');h.state.pages=[a];h.render();h.run('canvasToDataURLThumb=()=>new Promise(resolve=>globalThis.finishThumb=resolve)');const rotating=pageAction(h,'a','rotate');await tick();const help=h.$('#helpDialog');help.open=true;h.doc.activeElement=help;h.run('finishThumb("rotated")');await rotating;assert.equal(h.doc.activeElement,help);
   help.open=false;const deleting=pageAction(h,'a','delete');h.run('confirmUI.finish(true)');help.open=true;h.doc.activeElement=help;await deleting;assert.equal(h.doc.activeElement,help);
+});
+
+test('Optional bulk add keeps only the filter and stops at an uncertain original', async () => {
+  const h = harness(); smallDecode(h); h.c.input = files(5);
+  h.run('globalThis.detectCount=0; detectSourceCorners=source=>{const n=++detectCount;const corners=defaultCorners(source.width,source.height);corners[0].x=n*3;return {corners,confidence:n===3?.42:.94,batchEligible:n!==3}}');
+  const result = h.run('importFiles(input)');
+  await tick();
+  assert.equal(h.state.editor.label, 'page-1.png');
+  assert.equal(h.$('#batchAddBtn').classList.contains('hidden'),false);
+  h.state.editor.filter = 'gray';
+  h.state.editor.rotation = 1;
+  h.state.editor.corners[0].x = 12;
+  await h.$('#batchAddBtn').fire('click');
+  await tick();
+  assert.deepEqual(Array.from(h.state.pages,p=>[p.label,p.filter,p.rotation,p.corners[0].x]), [
+    ['page-1.png','gray',1,12], ['page-2.png','gray',0,6]
+  ]);
+  assert.ok(h.state.pages.every(p=>p.sourceBlob instanceof Blob));
+  assert.equal(h.state.editor.label,'page-3.png');
+  assert.equal(h.state.editor.filter,'gray');
+  assert.equal(h.state.editor.view,'corners');
+  assert.equal(h.$('#batchReview').classList.contains('hidden'),false);
+  await h.$('#addPageBtn').fire('click'); await tick();
+  assert.equal(h.state.pages.length,3);
+  assert.equal(h.state.editor.label,'page-4.png');
+  assert.equal(h.state.editor.filter,'auto');
+  h.$('#stopImportBtn').click(); await result;
+  assert.equal(h.state.pages.length,3);
+  assert.equal(h.state.importQueue,null);
+});
+
+test('Stopping bulk add during deferred encoding prevents a late page', async () => {
+  const h = harness(); smallDecode(h); h.c.input = files(3);
+  h.run('detectSourceCorners=c=>({corners:[{x:2,y:2},{x:38,y:2},{x:38,y:30},{x:2,y:30}],confidence:.96,batchEligible:true}); globalThis.originalThumb=canvasToDataURLThumb;globalThis.thumbCount=0;canvasToDataURLThumb=c=>++thumbCount===1?originalThumb(c):new Promise(r=>globalThis.completeBulkThumb=r)');
+  const result = h.run('importFiles(input)'); await tick();
+  await h.$('#batchAddBtn').fire('click');
+  await tick();
+  assert.equal(h.state.pages.length,1);
+  assert.equal(h.$('#stopBatchBtn').classList.contains('hidden'),false);
+  h.$('#stopBatchBtn').click();
+  assert.equal(h.$('#busy').classList.contains('show'),false,'stop is immediate even when encoding is pending');
+  const previousQueue=h.state.importQueue;assert.equal(previousQueue,null);
+  h.c.replacement=[{name:'replacement.png'}];
+  const replacement=h.run('importFiles(replacement)');await tick();
+  const current=h.state.editor;
+  assert.equal(current.label,'replacement.png');
+  h.run('completeBulkThumb("thumb")'); await result;
+  assert.equal(h.state.editor,current,'a late result must not close a replacement batch');
+  h.$('#stopImportBtn').click();await replacement;
+  assert.deepEqual(Array.from(h.state.pages,p=>p.label),['page-1.png']);
+  assert.equal(h.$('#busy').classList.contains('show'),false);
+  assert.equal(h.state.importQueue,null);
+});
+
+test('Custom cap uses exact decimal bytes without changing 1 MB legacy preset', async () => {
+  const h = harness(); h.state.pages = [smallPage(h, 'one')];
+  h.run("applyPreset('1mb')");
+  assert.equal(h.run('selectedSizeLimit()'),1048576);
+  h.$('#limitSelect').value='custom';
+  h.$('#limitUnit').value='MB';
+  h.$('#limitAmount').value='1';
+  assert.equal(h.run('selectedSizeLimit()'),1000000);
+  h.$('#limitAmount').value='0.333333';assert.equal(h.run('selectedSizeLimit()'),333333);
+  h.$('#limitAmount').value='１．２５';
+  assert.equal(h.run('selectedSizeLimit()'),1250000);
+  h.$('#limitUnit').value='KB';
+  for (const [value,expected] of [['500',500000],['0.001',1],[' 1.25 ',1250],['1,000',1000000],[' 1,25 ',null],['0.0009',null],
+    ['-2',null],['0',null],['1e3',null],['1.2.3',null],[' ',null],['9007199254740992',null],['12 MB',null]]) {
+    h.$('#limitAmount').value=value;
+    assert.equal(h.run('selectedSizeLimit()'),expected,JSON.stringify(value));
+  }
+  assert.equal(await h.run('generatePdf()'),undefined);
+  assert.equal(h.state.lastPdf,null);
+  h.$('#limitAmount').value='0.001'; await h.run('generatePdf()');
+  assert.equal(h.state.lastPdf.limit,1);
+  assert.ok(h.state.lastPdf.blob.size>1);
+  assert.match(h.$('#limitResult').textContent,/Above size limit|上限を超え/);
+  assert.match(h.$('#limitResult').textContent,/\b1 (?:bytes|B)\b/);
+});
+
+test('An export overtaken by a cap change cannot install a stale result', async () => {
+  const h = harness();h.state.pages=[smallPage(h,'one')];
+  h.run('globalThis.actualBuildPdf=buildPdf; buildPdf=(...a)=>new Promise(r=>globalThis.completePdf=async()=>r(await actualBuildPdf(...a)))');
+  const pending=h.run('generatePdf()'); await tick();
+  assert.equal(typeof h.c.completePdf,'function');
+  h.run("applyPreset('1mb')");
+  await h.run('completePdf()');await pending;
+  assert.equal(h.state.lastPdf,null);
+  assert.equal(h.$('#previewPdfLink').href,undefined);
+  assert.equal(h.$('#busy').classList.contains('show'),false);
+});
+
+test('A rejected PDF encoder leaves generation controls reusable', async () => {
+  const h=harness();h.state.pages=[smallPage(h,'one')];
+  h.run('globalThis.actualBuildPdf=buildPdf;buildPdf=async()=>{throw Error("broken encoder")}');
+  await h.run('generatePdf()');
+  assert.equal(h.state.lastPdf,null);
+  assert.equal(h.$('#busy').classList.contains('show'),false);
+  h.run('buildPdf=actualBuildPdf');
+  await h.run('generatePdf()');
+  assert.ok(h.state.lastPdf);
 });

@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.0 - 2026-12-16
+
+- Add several images with the same filter. Each image gets its own corner detection; pause for review when the corners are uncertain.
+- Show the insertion gap and move neighboring pages before a drag is dropped. Canceling keeps the original order and any generated PDF.
+- Accept an exact custom limit in decimal KB or MB. Show actual and maximum bytes, and flag an oversized PDF.
+- Automate verified tags and GitHub Releases for version bumps merged into main.
+- Keep the version out of both headers. Show the version, UTC build time and full MIT license in Help and a compact version, license and repository link in the desktop footer.
+- Make both image selection and the ordinary file picker accessible with the camera off, even on short phones and after permission denial.
+- Keep the full image when edge detection fails. Show a magnifier during corner edits, support arrow-key adjustments, and keep zoom controls clear of the handles. Keep the handles aligned in Firefox with reduced motion.
+- Allow desktop image drops, put PDF settings beside the workspace on wide screens and use the visible column count for keyboard reordering. Cancel pending auto-capture when leaving Scan.
+- Combine submission presets, show paper, color and size choices on phones, and review the generated PDF before saving. Keep the result above the mobile navigation.
+
 ## 1.0.4 - 2026-10-27
 
 - Keep the header version visible on narrow smartphones without overlapping the app name or language/Help controls. The camera overlay shows the same configuration-derived version while the desktop header stays hidden in the camera-first mobile layout.
@@ -9,8 +21,6 @@
 - Prevent background scrolling while native modal dialogs are open.
 - Keep the mobile camera-off Image action visible and let short camera-off screens scroll to the Start camera and Image controls. Camera access remains opt-in.
 - Preserve the existing local-processing shield and add responsive regression coverage.
-
-## Unreleased
 
 ## 1.0.2 - 2026-10-06
 - Start with the camera off and request access only after an explicit camera action. Language switching and image import no longer trigger the delayed startup request; update Japanese/English help and documentation to describe the new behavior.

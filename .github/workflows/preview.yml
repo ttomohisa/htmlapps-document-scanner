@@ -50,6 +50,11 @@ jobs:
         New-Item -ItemType Directory -Force test-results/header-ui | Out-Null
         node scripts/header-ui.browser.cjs 2>&1 | Tee-Object -FilePath test-results/header-ui/results.log
         if ($LASTEXITCODE -ne 0) { throw "Header browser regression failed." }
+        foreach ($file in @("index.html", "index.self-extract.html")) {
+          $env:SCANNER_TEST_URL = ([System.Uri](Resolve-Path -LiteralPath ("dist/" + $file)).Path).AbsoluteUri
+          node --test --test-concurrency=1 scripts/desktop-workflow.browser.cjs scripts/mobile-workflow.browser.cjs scripts/features.browser.cjs 2>&1 | Tee-Object -FilePath ("test-results/header-ui/workflow-" + $file + ".log")
+          if ($LASTEXITCODE -ne 0) { throw "Browser workflow regression failed: $file" }
+        }
     - name: Upload header browser evidence
       if: always()
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
