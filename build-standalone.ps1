@@ -24,13 +24,14 @@ $manifestObj = [ordered]@{
 }
 $manifest = $manifestObj | ConvertTo-Json -Compress
 
-foreach ($token in @('__APP_CONFIG_JSON__','__BUILD_MANIFEST_JSON__','__EMBEDDED_ASSET_BUNDLE_BASE64__')) {
+foreach ($token in @('__APP_CONFIG_JSON__','__BUILD_MANIFEST_JSON__','__EMBEDDED_ASSET_BUNDLE_BASE64__','__BUILD_UTC__')) {
   $count = ([regex]::Matches($source, [regex]::Escape($token))).Count
   if ($count -ne 1) { throw "Expected exactly one $token placeholder, found $count." }
 }
 
 $html = $source.Replace('__APP_CONFIG_JSON__', $configRaw.Trim())
-$html = $html.Replace('data-app-version></span>', ('data-app-version>v' + $config.version + '</span>'))
+$html = $html.Replace('__APP_VERSION__', $config.version)
+$html = $html.Replace('__BUILD_UTC__', ($manifestObj.generatedAtUtc.Substring(0,16).Replace('T', ' ') + ' UTC'))
 $html = $html.Replace('__BUILD_MANIFEST_JSON__', $manifest)
 $html = $html.Replace('__EMBEDDED_ASSET_BUNDLE_BASE64__', '"e30="')
 [IO.File]::WriteAllText($Output, $html, $utf8)

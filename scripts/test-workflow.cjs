@@ -510,7 +510,8 @@ for (const id of ['#desktopCameraPowerBtn', '#mobileCameraPowerBtn', '#mobileSta
 
 // CSS contracts complement native geometry checks; this harness does not perform layout.
 const auditCss = html.match(/<style>([\s\S]*?)<\/style>/)[1];
-const mobileAuditCss = auditCss.slice(auditCss.indexOf('@media(max-width:600px)'), auditCss.indexOf('@media(max-width:360px)'));
+const mobileAuditStart = auditCss.indexOf('@media(max-width:600px)');
+const mobileAuditCss = auditCss.slice(mobileAuditStart, auditCss.indexOf('@media(max-width:360px)', mobileAuditStart));
 function auditRule(css, selector) {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const match = css.match(new RegExp(escaped + '\\s*\\{([^}]+)\\}'));
@@ -525,19 +526,21 @@ test('Mobile camera-off content can grow and keeps ordinary vertical scrolling',
   const rule = auditRule(mobileAuditCss, '.camera-preview-shell.camera-off');
   assert.match(rule, /height\s*:\s*auto/);
   assert.match(rule, /touch-action\s*:\s*pan-y/);
-  const empty = auditRule(mobileAuditCss, '.camera-preview-shell.camera-off .camera-empty');
+  const empty = auditRule(mobileAuditCss, '.camera-off :is(.camera-empty,.camera-error)');
   assert.match(empty, /position\s*:\s*relative/);
-  assert.match(empty, /min-height\s*:\s*inherit/);
+  assert.match(rule, /min-height\s*:\s*calc\(100dvh/);
 });
 test('Mobile camera-off dock exposes the existing Image action without live-camera controls', () => {
   const rule = auditRule(mobileAuditCss, '.camera-preview-shell.camera-off .camera-bottom');
   assert.match(rule, /opacity\s*:\s*1/);
   assert.match(rule, /pointer-events\s*:\s*auto/);
-  assert.match(rule, /grid-template-columns\s*:\s*1fr/);
-  for (const id of ['torchBtn','shutterBtn','mobileAutoBtn','switchCameraBtn']) {
-    assert.match(mobileAuditCss, new RegExp('\\.camera-preview-shell\\.camera-off #' + id));
-  }
-  assert.doesNotMatch(mobileAuditCss, /camera-off #importRoundBtn[^}]*display\s*:\s*none/);
+  assert.match(rule, /position\s*:\s*relative/);
+  assert.match(rule, /flex-wrap\s*:\s*wrap/);
+  const live = auditRule(mobileAuditCss, '.camera-off :is(#torchBtn,#shutterBtn,#mobileAutoBtn,#switchCameraBtn)');
+  assert.match(live, /display\s*:\s*none/);
+  const pickers = auditRule(mobileAuditCss, '.camera-off #importRoundBtn, .camera-off #mobileImportFallbackBtn');
+  assert.match(pickers, /display\s*:\s*inline-flex/);
+  assert.match(pickers, /min-height\s*:\s*44px/);
   assert.match(auditCss, /\.camera-preview-shell\.camera-off \.camera-bottom[^}]*opacity:0/,
     'desktop camera-off dock remains hidden; its separate import control is unchanged');
 });

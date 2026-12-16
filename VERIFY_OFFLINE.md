@@ -14,9 +14,13 @@
 12. Generate a PDF with Standard, A4, B&W, 1 MB, and 2 MB settings as applicable; verify the reported file size and open the saved PDF in a common viewer.
 13. Repeat the import/edit/export flow with `dist/index.self-extract.html`.
 14. In desktop Chrome, open `dist/index.html` via `file://` and verify the camera remains off without a permission prompt, including after language switching and image import. Then choose **Start camera** or a camera power control and verify the permission prompt/live preview appears without a server; test Retry after denying once.
-15. Turn the camera off and confirm the browser camera indicator disappears, then turn it on again from both the preview power control and the in-preview start action.
+15. Turn the camera off and confirm the browser camera indicator disappears, then turn it on again with Start camera. On narrow phones also test the power control in the camera overlay.
 16. Verify zoom on a camera with native zoom when available, and on a camera without native zoom confirm the digital fallback reaches 4× and the captured image matches the preview crop.
 17. On HTTPS (for example GitHub Pages), verify camera capture again.
 18. Repeat the camera check on target mobile browsers because local-file permission behavior is browser-dependent.
 19. Confirm Japanese and English UI, `assets/screenshot.png`, `assets/screenshot-en.png`, and `assets/favicon.svg` match the release UI.
 20. Inspect the built HTML and confirm `connect-src 'none'`, no unresolved build placeholders, and no external runtime script/style/font references.
+21. At 320×420 and 735×370, check the localized title and both image pickers with the camera off. Neither picker should start the camera. Deny camera access and repeat the import.
+22. Check all four corner handles at 100% on a narrow phone and again after zoom/reset. The zoom buttons should not cover the handles. After creating a PDF, verify the save controls clear the bottom navigation.
+23. At 1024 and 1366 px, drop images, move a corner by keyboard and use Alt+Down on a card. Confirm the new position matches the visible grid and focus follows the moved page.
+24. In both languages, open Help and expand About this app. Compare the version to `app.config.json`, UTC time to `dist/build-manifest.json`, and full license to `LICENSE`. Close by Escape, the close button and the backdrop. Reopen at the top. Confirm that only desktop shows the local-processing badge and footer.

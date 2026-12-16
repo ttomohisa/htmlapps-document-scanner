@@ -101,3 +101,31 @@ test('Dropped images can be cropped by keyboard, added in order and saved to PDF
   const downloaded = page.waitForEvent('download'); await page.locator('#downloadBtn').click();
   assert.match((await downloaded).suggestedFilename(), /\.pdf$/);
 });
+
+// A responsive auto-fill grid can have fewer or more than five columns.
+test('Alt+Down follows the visible column and preserves focus after a resize', async t => {
+  const page = await openWorkspace(t, 1024, 700, 'en');
+  const sample = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 160; canvas.height = 200;
+    return canvas.toDataURL().split(',')[1];
+  });
+  const names = Array.from({length: 7}, (_, i) => 'sheet-' + i + '.png');
+  await page.locator('#fileInput').setInputFiles(names.map(name => ({name, mimeType:'image/png', buffer:Buffer.from(sample, 'base64')})));
+  for (const name of names) {
+    await page.waitForFunction(n => document.querySelector('#importProgress').textContent.includes(n), name);
+    await page.locator('#addPageBtn').click();
+  }
+  await page.locator('#editorDialog').waitFor({state:'hidden'});
+  for (const width of [1024, 1366]) {
+    await page.setViewportSize({width, height:740});
+    const cards = page.locator('.page-card');
+    const nextRow = await cards.evaluateAll(items => items.findIndex(el => el.offsetTop > items[0].offsetTop));
+    assert.ok(nextRow > 0);
+    const firstId = await cards.first().getAttribute('data-id');
+    await cards.first().focus();
+    await page.keyboard.press('Alt+ArrowDown');
+    assert.equal(await cards.nth(nextRow).getAttribute('data-id'), firstId);
+    await page.waitForFunction(id => document.activeElement?.dataset.id === id, firstId);
+  }
+});

@@ -27,10 +27,10 @@ A user can photograph or import several paper pages, automatically detect the do
 - Torch when supported by the active camera track.
 - Zoom is always available while the camera is active: use native camera-track zoom when exposed, otherwise use centered digital zoom up to 4×. Detection and captured output must match the zoomed field of view.
 - Optional auto-capture requires consecutive stable frames in the active scan view. Leaving it cancels a pending shutter.
-- Image import through `<input type=file accept=image/* multiple>`, with current filename/queue position, separate Skip image and Stop import actions, and Close/Escape stopping remaining images while retaining added pages.
+- Image import via the image picker (`accept="image/*"`) or, on compact screens, a separate ordinary file picker without an accept filter. Both support multiple images, with current filename/queue position, separate Skip image and Stop import actions, and Close/Escape stopping remaining images while retaining added pages.
 - Local document-corner estimation combines directional edge strength, inside/outside paper contrast, robust line fitting, edge coverage, and quadrilateral geometry. When detection fails, the editor starts with the entire image selected for manual review.
 - Editor can switch between an actual corrected-result preview and a four-corner touch adjustment view with accessible reset and full-image actions.
-- On narrow screens the editor keeps the save action visible. Dragging a corner shows a magnified view of the source under that handle.
+- The editor keeps zoom controls outside the crop surface, including on short viewports. On narrow screens the save action stays visible. Dragging a corner shows a magnified view of the source under that handle.
 - On desktop, the editor keeps the source or corrected image beside its tools. Focused corner handles move one source pixel per arrow key press, or ten with Shift.
 - Perspective correction using WebGL, with a Canvas 2D fallback.
 - Filters: No enhancement, Auto (conservative smooth illumination/levels correction with color preservation), Color (light contrast correction), Grayscale, B&W.
@@ -38,14 +38,14 @@ A user can photograph or import several paper pages, automatically detect the do
 - Rotation and delete from page cards; both single-page delete and confirmed Delete all offer Undo while retaining editable sources and order.
 - Canceled and no-op page drags preserve page order, pending Undo, and completed PDF; a committed order change invalidates the PDF.
 - Pointer/touch reorder with target highlighting and auto-scroll near viewport edges; touch devices provide a dedicated grip for reliable vertical and cross-row moves.
-- Three page columns on narrow smartphones.
+- Three page columns on narrow smartphones. Alt+Up/Down uses the current grid column count, even after resizing.
 - Smartphone camera UX follows the Browser Kitty QR Reader pattern: near-full-screen live preview, safe-area-aware top controls, a discreet camera power control, status overlay, translucent bottom camera dock, inline zoom, pinch/swipe zoom gestures, and fixed page-like bottom navigation (Scan / Pages / PDF) that switches views instead of scrolling between sections.
 - Desktop camera UX uses a large live-preview surface with glass-style overlay controls, a centered shutter dock, inline zoom, and a compact camera power control rather than form-like camera buttons.
 - Desktop users can drop multiple image files into the import area or start the camera there. At widths of 960 px and above, PDF settings sit alongside the import area and page list.
 - PDF output generated without a server or third-party runtime library.
 - A4 and original-ratio paper modes.
 - Output size presets including 1 MB and 2 MB, using JPEG quality and resolution reduction.
-- The phone PDF view groups paper, color and size limit into three choices and reports the page count, measured size and selected limit together.
+- The phone PDF view groups paper, color and size limit into three rows and reports the page count, measured size and selected limit together. Show the result above the fixed navigation after generation.
 - Output filename editing with a sane default; invalid filesystem characters are replaced and `.pdf` is appended when omitted.
 - Download and Web Share API file sharing when available. Filename-only edits preserve an already generated PDF and update its displayed/download/shared name.
 - Japanese/English switch without reload.
@@ -89,9 +89,12 @@ Current stable Chromium, Safari, and Firefox. The app must keep the camera off o
 
 ## Responsive dialog audit
 - Native modal dialogs lock background scrolling for their open lifetime; closing restores ordinary page scrolling.
-- With the camera off on narrow screens, the existing Image action remains available without camera access; the off-state content grows and scrolls on short viewports. Active-camera controls retain their original layout.
+- With the camera off on narrow screens, both Add images and Choose from files work without camera access, including after a refusal. The off-state content can grow and scroll; active capture retains its own dock.
 - Closing saved-page editing restores the same page’s Preview control after card rerendering; Rotate restores its page’s Rotate action. Confirmed Delete focuses a surviving neighbor’s Preview, Delete all uses existing visible navigation/import, and Undo focuses the restored page’s Preview. Unavailable targets fall back to visible existing controls without switching views or interrupting another editor/dialog.
 
-## Header visibility
+## Header, Help and footer
 
-Keep the header version visible on narrow smartphones without overlapping the app name or language/Help controls. The camera overlay shows the same configuration-derived version while the desktop header stays hidden in the camera-first mobile layout. Verify Japanese and English at 320px, 360px, 390px and desktop widths.
+- Keep the full localized title and separate language and Help buttons in the desktop header or mobile camera overlay. Neither header displays a version.
+- End Help with a collapsed About this app section showing the configured version, MIT license, UTC build time from the same manifest as the HTML, and full license text available offline. Escape, the close button and backdrop close Help. Reopening starts at the first step.
+- Desktop: show the local-processing badge, image drop prompt and footer with version, MIT and repository link. Hide these on compact screens (up to 820 px or a coarse pointer with height up to 600 px).
+- Verify Japanese and English at 320×420, 320×568, 360×640, 390×844, 735×370 and desktop widths.

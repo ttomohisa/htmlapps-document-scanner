@@ -91,3 +91,67 @@ test('Mobile PDF choices stay in sync with desktop settings and the measured PDF
   assert.equal(await page.locator('#resultCard').isVisible(), false);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
 });
+
+test('Short phones keep all crop handles and finished PDF controls clear of overlays', async t => {
+  const page = await start(t, 320, 420, 'ja');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.locator('[data-editor-view=preview]').click();
+  await page.locator('[data-editor-view=corners]').click();
+  const handles = page.locator('.corner-handle[data-scale]');
+  await handles.first().waitFor();
+  async function checkCorners() {
+    // Firefox can measure the previous canvas while even a 0.01ms transition is active.
+    assert.ok(await page.locator('#cropCanvas').evaluate(canvas => {
+      const stage = canvas.parentElement.getBoundingClientRect(), box = canvas.getBoundingClientRect();
+      const {ox, oy} = document.querySelector('.corner-handle').dataset;
+      return getComputedStyle(canvas).transitionDuration === '0s' &&
+        Math.abs(box.left - stage.left - ox) < 1 && Math.abs(box.top - stage.top - oy) < 1;
+    }), 'the handles must match the rendered image immediately, even with reduced motion');
+    const hits = await handles.evaluateAll(items => items.map(el => {
+      const r = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+    }));
+    assert.deepEqual(hits, [true,true,true,true], 'the zoom controls must not intercept a corner');
+  }
+  await checkCorners();
+  await page.locator('#editorZoomInBtn').click();
+  assert.equal(await page.locator('#editorZoomResetBtn').innerText(), '125%');
+  await page.locator('#editorZoomResetBtn').click();
+  await checkCorners();
+  await page.locator('#addPageBtn').click();
+  await page.waitForFunction(() => document.querySelector('#importProgress').textContent.includes('second.png'));
+  await page.locator('#stopImportBtn').click();
+  await page.locator('#mobileNav [data-target=exportSection]').click();
+  await page.locator('#generateBtn').click();
+  await page.locator('#resultCard').waitFor();
+  await page.waitForFunction(() => {
+    const top = document.querySelector('#mobileNav').getBoundingClientRect().top;
+    return ['#pdfFacts','#previewPdfLink','#downloadBtn','#shareBtn'].every(selector => {
+      const r = document.querySelector(selector).getBoundingClientRect();
+      return r.top >= 0 && r.bottom <= top;
+    });
+  });
+});
+
+test('Camera refusal leaves both pickers and Help available on a short phone', async t => {
+  const context = await browser.newContext({viewport:{width:320,height:420}, locale:'en', hasTouch:true});
+  t.after(() => context.close());
+  await context.addInitScript(() => {
+    Object.defineProperty(navigator, 'mediaDevices', {value:{
+      getUserMedia:async () => {throw new DOMException('Permission denied','NotAllowedError');}
+    }});
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(5000);
+  await page.goto(url);
+  await page.locator('#mobileStartCameraBtn').click();
+  await page.locator('#cameraError.show').waitFor();
+  for (const id of ['#retryCameraBtn','#importRoundBtn','#mobileImportFallbackBtn','#mobileHelpBtn']) {
+    assert.ok(await page.locator(id).evaluate(el => {
+      const r = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(r.x + r.width/2, r.y + r.height/2));
+    }), id + ' stays reachable');
+  }
+  await page.locator('#mobileHelpBtn').click();
+  assert.ok(await page.locator('#helpDialog').isVisible());
+});
