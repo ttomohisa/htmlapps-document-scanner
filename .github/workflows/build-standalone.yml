@@ -12,7 +12,12 @@ on:
       - "dependencies.json"
       - "build-standalone.ps1"
       - "build-standalone.bat"
+      - "dist/**"
+      - "document-scanner.html"
+      - "docs/releases/**"
+      - ".github/scripts/release.cjs"
       - ".github/workflows/build-standalone.yml"
+      - ".github/workflows/release.yml"
 
 permissions:
   contents: read
@@ -23,11 +28,21 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
 
       - name: Build and verify standalone HTML
         shell: pwsh
         run: ./scripts/check-repository.ps1
+
+      - name: Verify release guards and deterministic package without publishing
+        shell: pwsh
+        run: |
+          node --test scripts/release.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw 'Release guard tests failed' }
+          python scripts/package-release.py --commit $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Release package verification failed' }
 
       - name: Upload standalone artifact
         uses: actions/upload-artifact@v7

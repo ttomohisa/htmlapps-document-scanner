@@ -295,6 +295,7 @@ test('Language switching refreshes existing page labels and camera-error details
 function dragHarness() {
  const h=harness(); h.state.pages=[page('a'),page('b'),page('c')]; const blob=pdf(h);
  const cards=['a','b','c'].map((id,i)=>{const x=h.element();x.dataset.id=id;x.getBoundingClientRect=()=>({left:i*100,top:0,right:i*100+80,bottom:100,width:80,height:100});return x});
+ for(const card of cards)card.cloneNode=()=>h.element('article');
  h.c.document.querySelectorAll=sel=>sel==='.page-card'?cards:[];
  Object.assign(h.c,{scrollX:0,scrollY:0,innerHeight:800});
  const frames=new Map();let frameId=0;h.c.requestAnimationFrame=fn=>{frames.set(++frameId,fn);return frameId};h.c.cancelAnimationFrame=id=>frames.delete(id);h.c.window.scrollBy=()=>{};
@@ -650,4 +651,105 @@ test('Deleting the only page uses visible fallback; cancellation preserves its o
 test('Pending Rotate and confirmed Delete cannot steal focus from a newer modal',async()=>{
   const h=editorFocusHarness(),a=smallPage(h,'a');h.state.pages=[a];h.render();h.run('canvasToDataURLThumb=()=>new Promise(resolve=>globalThis.finishThumb=resolve)');const rotating=pageAction(h,'a','rotate');await tick();const help=h.$('#helpDialog');help.open=true;h.doc.activeElement=help;h.run('finishThumb("rotated")');await rotating;assert.equal(h.doc.activeElement,help);
   help.open=false;const deleting=pageAction(h,'a','delete');h.run('confirmUI.finish(true)');help.open=true;h.doc.activeElement=help;await deleting;assert.equal(h.doc.activeElement,help);
+});
+
+test('Optional bulk add keeps only the filter and stops at an uncertain original', async () => {
+  const h = harness(); smallDecode(h); h.c.input = files(5);
+  h.run('globalThis.detectCount=0; detectSourceCorners=source=>{const n=++detectCount;const corners=defaultCorners(source.width,source.height);corners[0].x=n*3;return {corners,confidence:n===3?.42:.94,batchEligible:n!==3}}');
+  const result = h.run('importFiles(input)');
+  await tick();
+  assert.equal(h.state.editor.label, 'page-1.png');
+  assert.equal(h.$('#batchAddBtn').classList.contains('hidden'),false);
+  h.state.editor.filter = 'gray';
+  h.state.editor.rotation = 1;
+  h.state.editor.corners[0].x = 12;
+  await h.$('#batchAddBtn').fire('click');
+  await tick();
+  assert.deepEqual(Array.from(h.state.pages,p=>[p.label,p.filter,p.rotation,p.corners[0].x]), [
+    ['page-1.png','gray',1,12], ['page-2.png','gray',0,6]
+  ]);
+  assert.ok(h.state.pages.every(p=>p.sourceBlob instanceof Blob));
+  assert.equal(h.state.editor.label,'page-3.png');
+  assert.equal(h.state.editor.filter,'gray');
+  assert.equal(h.state.editor.view,'corners');
+  assert.equal(h.$('#batchReview').classList.contains('hidden'),false);
+  await h.$('#addPageBtn').fire('click'); await tick();
+  assert.equal(h.state.pages.length,3);
+  assert.equal(h.state.editor.label,'page-4.png');
+  assert.equal(h.state.editor.filter,'auto');
+  h.$('#stopImportBtn').click(); await result;
+  assert.equal(h.state.pages.length,3);
+  assert.equal(h.state.importQueue,null);
+});
+
+test('Stopping bulk add during deferred encoding prevents a late page', async () => {
+  const h = harness(); smallDecode(h); h.c.input = files(3);
+  h.run('detectSourceCorners=c=>({corners:[{x:2,y:2},{x:38,y:2},{x:38,y:30},{x:2,y:30}],confidence:.96,batchEligible:true}); globalThis.originalThumb=canvasToDataURLThumb;globalThis.thumbCount=0;canvasToDataURLThumb=c=>++thumbCount===1?originalThumb(c):new Promise(r=>globalThis.completeBulkThumb=r)');
+  const result = h.run('importFiles(input)'); await tick();
+  await h.$('#batchAddBtn').fire('click');
+  await tick();
+  assert.equal(h.state.pages.length,1);
+  assert.equal(h.$('#stopBatchBtn').classList.contains('hidden'),false);
+  h.$('#stopBatchBtn').click();
+  assert.equal(h.$('#busy').classList.contains('show'),false,'stop is immediate even when encoding is pending');
+  const previousQueue=h.state.importQueue;assert.equal(previousQueue,null);
+  h.c.replacement=[{name:'replacement.png'}];
+  const replacement=h.run('importFiles(replacement)');await tick();
+  const current=h.state.editor;
+  assert.equal(current.label,'replacement.png');
+  h.run('completeBulkThumb("thumb")'); await result;
+  assert.equal(h.state.editor,current,'a late result must not close a replacement batch');
+  h.$('#stopImportBtn').click();await replacement;
+  assert.deepEqual(Array.from(h.state.pages,p=>p.label),['page-1.png']);
+  assert.equal(h.$('#busy').classList.contains('show'),false);
+  assert.equal(h.state.importQueue,null);
+});
+
+test('Custom cap uses exact decimal bytes without changing 1 MB legacy preset', async () => {
+  const h = harness(); h.state.pages = [smallPage(h, 'one')];
+  h.run("applyPreset('1mb')");
+  assert.equal(h.run('selectedSizeLimit()'),1048576);
+  h.$('#limitSelect').value='custom';
+  h.$('#limitUnit').value='MB';
+  h.$('#limitAmount').value='1';
+  assert.equal(h.run('selectedSizeLimit()'),1000000);
+  h.$('#limitAmount').value='0.333333';assert.equal(h.run('selectedSizeLimit()'),333333);
+  h.$('#limitAmount').value='１．２５';
+  assert.equal(h.run('selectedSizeLimit()'),1250000);
+  h.$('#limitUnit').value='KB';
+  for (const [value,expected] of [['500',500000],['0.001',1],[' 1.25 ',1250],['1,000',1000000],[' 1,25 ',null],['0.0009',null],
+    ['-2',null],['0',null],['1e3',null],['1.2.3',null],[' ',null],['9007199254740992',null],['12 MB',null]]) {
+    h.$('#limitAmount').value=value;
+    assert.equal(h.run('selectedSizeLimit()'),expected,JSON.stringify(value));
+  }
+  assert.equal(await h.run('generatePdf()'),undefined);
+  assert.equal(h.state.lastPdf,null);
+  h.$('#limitAmount').value='0.001'; await h.run('generatePdf()');
+  assert.equal(h.state.lastPdf.limit,1);
+  assert.ok(h.state.lastPdf.blob.size>1);
+  assert.match(h.$('#limitResult').textContent,/Above size limit|上限を超え/);
+  assert.match(h.$('#limitResult').textContent,/\b1 (?:bytes|B)\b/);
+});
+
+test('An export overtaken by a cap change cannot install a stale result', async () => {
+  const h = harness();h.state.pages=[smallPage(h,'one')];
+  h.run('globalThis.actualBuildPdf=buildPdf; buildPdf=(...a)=>new Promise(r=>globalThis.completePdf=async()=>r(await actualBuildPdf(...a)))');
+  const pending=h.run('generatePdf()'); await tick();
+  assert.equal(typeof h.c.completePdf,'function');
+  h.run("applyPreset('1mb')");
+  await h.run('completePdf()');await pending;
+  assert.equal(h.state.lastPdf,null);
+  assert.equal(h.$('#previewPdfLink').href,undefined);
+  assert.equal(h.$('#busy').classList.contains('show'),false);
+});
+
+test('A rejected PDF encoder leaves generation controls reusable', async () => {
+  const h=harness();h.state.pages=[smallPage(h,'one')];
+  h.run('globalThis.actualBuildPdf=buildPdf;buildPdf=async()=>{throw Error("broken encoder")}');
+  await h.run('generatePdf()');
+  assert.equal(h.state.lastPdf,null);
+  assert.equal(h.$('#busy').classList.contains('show'),false);
+  h.run('buildPdf=actualBuildPdf');
+  await h.run('generatePdf()');
+  assert.ok(h.state.lastPdf);
 });

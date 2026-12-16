@@ -11,7 +11,9 @@
 9. Reorder, rotate, delete, and Undo a page.
 10. On smartphone, confirm Scan / Pages / PDF switch as separate views without horizontal scrolling or overlap with the bottom navigation.
 11. Enter a custom output filename and confirm `.pdf` is appended when omitted.
-12. Generate a PDF with Standard, A4, B&W, 1 MB, and 2 MB settings as applicable; verify the reported file size and open the saved PDF in a common viewer.
+12. Import three synthetic images. Add the first with a shared filter: verify the next clear-corner image keeps its own crop, an ambiguous image pauses for review, and stopping leaves accepted pages editable.
+13. Drag toward a different slot and cancel with Escape or release outside. Confirm neighbors move during the gesture, and cancel does not change order or an existing PDF. Drop on a valid slot and confirm it requires a new PDF.
+14. Generate a PDF with A4 or B&W and an appropriate cap. Compare Custom 1 MB (1,000,000 B) with the preset 1 MB (1,048,576 B), verify an intentionally tiny cap reports an over-limit file, and open the saved output in a PDF viewer.
 13. Repeat the import/edit/export flow with `dist/index.self-extract.html`.
 14. In desktop Chrome, open `dist/index.html` via `file://` and verify the camera remains off without a permission prompt, including after language switching and image import. Then choose **Start camera** or a camera power control and verify the permission prompt/live preview appears without a server; test Retry after denying once.
 15. Turn the camera off and confirm the browser camera indicator disappears, then turn it on again with Start camera. On narrow phones also test the power control in the camera overlay.

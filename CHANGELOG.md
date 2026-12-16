@@ -1,7 +1,11 @@
 # Changelog
 
-## Unreleased
+## 1.1.0 - 2026-12-16
 
+- Add several images with the same filter. Each image gets its own corner detection; pause for review when the corners are uncertain.
+- Show the insertion gap and move neighboring pages before a drag is dropped. Canceling keeps the original order and any generated PDF.
+- Accept an exact custom limit in decimal KB or MB. Show actual and maximum bytes, and flag an oversized PDF.
+- Automate verified tags and GitHub Releases for version bumps merged into main.
 - Keep the version out of both headers. Show the version, UTC build time and full MIT license in Help and a compact version, license and repository link in the desktop footer.
 - Make both image selection and the ordinary file picker accessible with the camera off, even on short phones and after permission denial.
 - Keep the full image when edge detection fails. Show a magnifier during corner edits, support arrow-key adjustments, and keep zoom controls clear of the handles. Keep the handles aligned in Firefox with reduced motion.

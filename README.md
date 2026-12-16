@@ -33,13 +33,14 @@ Japanese UI: [screenshot.png](assets/screenshot.png)
 - Local four-corner document detection using edge strength, paper/background contrast, robust line consistency, and quadrilateral geometry, with manual corner adjustment, 1–4× zoom, wheel/pinch zoom, and panning for precise placement
 - Perspective correction for skewed photos
 - Multi-page scanning workflow
-- Drag-and-drop page reordering (with a dedicated touch grip for reliable cross-row moves)
+- Drag-to-reorder with a visible insertion gap and a dedicated grip on touch screens
 - Three-column page grid on smartphones
 - Actual corrected-result preview with No enhancement / Auto / Color / Grayscale / B&W readability modes; Auto uses conservative, smoothly interpolated illumination correction to avoid tiled artifacts and excessive whitening
 - Reopen any saved page from its Preview action to change readability or corners
 - Smartphone Scan / Pages / PDF bottom navigation switches page-like views instead of scrolling between sections
 - Editable output filename with automatic `.pdf` extension
-- Submission presets for **1 MB**, **2 MB**, **A4**, and **B&W**
+- Optional bulk image import with a shared filter and a pause for uncertain corners
+- Submission presets for **1 MB**, **2 MB**, **A4**, and **B&W**, plus custom size limits
 - Adaptive JPEG quality and resolution reduction for file-size limits
 - Portrait and landscape A4 output
 - Pre-submit checks showing the final PDF size and selected conditions
@@ -87,7 +88,7 @@ No Python, Node.js, or local web server is required for normal use of the genera
 6. Repeat for additional pages.
 7. Drag page cards to reorder them. Use the grip at the top right on touch screens, or focus a card and press Alt+arrow on the keyboard.
 8. Enter the output filename.
-9. Choose a submission preset such as **1 MB**, **2 MB**, **A4**, or **B&W**, or use custom settings.
+9. Choose paper, color and a size limit. For something like 500 KB, choose **Custom** and enter it directly.
 10. Choose **Create PDF**, check the measured size, then use **Open PDF to review** before saving or sharing.
 
 ### Camera controls
@@ -111,7 +112,7 @@ When the camera is turned off, the active video tracks are stopped instead of le
 | A4 | Places pages on portrait or landscape A4 sheets |
 | B&W | Generates monochrome document pages |
 
-On desktop, PDF settings sit beside the pages at 960 px and above. On phones, open the **PDF** tab to choose paper, color and size. The size menu also supports 5 MB. You can combine these settings in any order. File-size targets are best-effort. Check the measured size, then choose **Open PDF to review** to inspect fine print and margins before submitting.
+On desktop, PDF settings sit beside the pages at 960 px and above. On phones, open the **PDF** tab to choose paper, color and size. The presets keep their original values: 1 MB = 1,048,576 B; 2 MB = 2,097,152 B; 5 MB = 5,242,880 B. Custom uses decimal KB and MB: 500 KB = 500,000 B and 1 MB = 1,000,000 B. You can combine these settings in any order. If the result is still above the selected cap, the app flags it and shows the exact size in bytes. Check the measured size, then choose **Open PDF to review** to inspect fine print and margins before submitting.
 
 ## Publish with GitHub Pages
 
@@ -123,6 +124,10 @@ The repository includes a workflow that builds the standalone HTML and deploys i
 4. After a successful deployment, the demo is available at `https://ttomohisa.github.io/htmlapps-document-scanner/`.
 
 Each push to `main` rebuilds and verifies the standalone files before deployment.
+
+### GitHub Releases
+
+A version bump on main publishes a GitHub Release after rebuilding and testing that exact commit and checking its release notes. The release includes readable HTML, self-extracting HTML, ZIP and SHA-256 checksums. The job will not move tags or replace existing published files. Changes without a version bump only update Pages. Include matching notes in `docs/releases/vX.Y.Z.md` for a new release.
 
 ## Development and build layout
 
@@ -215,6 +220,8 @@ Licensed under the [MIT License](LICENSE).
 
 ## Import and export workflow
 
+In **Result**, **Add all with this filter** saves the current page and applies only its filter to the remaining images. Corners are detected separately; uncertain pages pause for review. Adjust the page and continue one at a time or opt into bulk adding again. **Stop import** keeps the pages already added.
+
 When importing multiple images (up to 30 per selection), the editor shows the current filename and position. **Skip image** moves to the next image; **Stop import**, Close, or Escape stops the remaining queue and keeps pages already added. **Full image** includes the complete image boundary, within the existing resolution cap.
 
 A completed PDF remains ready when its filename changes. Save and Share use the normalized current filename without rebuilding its contents. Changing pages or PDF settings still requires generating the PDF again. **Delete all** asks for confirmation and offers the same five-second Undo as deleting a single page. Undo restores the original editable pages before any newly added pages.
@@ -223,4 +230,4 @@ Open a saved page with **Preview**, adjust its crop or readability, then choose 
 
 Development checks require PowerShell and Node.js (no npm dependencies): run `./scripts/check-repository.ps1`. Workflow tests run against the source, readable release, decoded self-extract release and root `document-scanner.html`. The default builder refreshes that root catalog release. `./build-standalone.ps1 -OutputDirectory <path>` generates an isolated copy without changing the root/default output; `./scripts/verify-standalone.ps1 -OutputDirectory <path>` checks it. Verification checks decoded payload parity and manifest hashes, and an isolated regression detects root-release drift and custom-output mutation.
 
-Optional browser checks require Playwright and Chromium: run `node scripts/header-ui.browser.cjs` and `node --test scripts/desktop-workflow.browser.cjs scripts/mobile-workflow.browser.cjs`. Set `SCANNER_TEST_URL` to test the self-extracting file URL instead of the default readable file.
+Optional browser checks require Playwright and Chromium: run `node scripts/header-ui.browser.cjs` and `node --test scripts/desktop-workflow.browser.cjs scripts/mobile-workflow.browser.cjs scripts/features.browser.cjs`. Set `SCANNER_TEST_URL` to test the self-extracting file URL instead of the default readable file.
