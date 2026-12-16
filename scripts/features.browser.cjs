@@ -70,8 +70,18 @@ test('Bulk add keeps each original editable, pauses at an ambiguous page and is 
   assert.equal(await button.isVisible(),false);
   await page.locator('#stopImportBtn').click();
   await mobileView(page,'pagesSection');
+  // Saved sources are decoded asynchronously. Exercise a slow decode, as happens on some runners.
+  await page.evaluate(()=>{
+    const original=window.createImageBitmap.bind(window);
+    window.createImageBitmap=async (...args)=>{
+      await new Promise(resolve=>setTimeout(resolve,250));
+      return original(...args);
+    };
+  });
   await page.locator('.page-card [data-action=preview]').nth(1).click();
-  assert.ok(await page.locator('[data-filter=gray]').evaluate(el=>el.classList.contains('active')));
+  const reopened=page.locator('#editorDialog[open]');
+  await reopened.waitFor();
+  await reopened.locator('[data-filter=gray].active').waitFor();
   await page.locator('[data-editor-view=corners]').click();
   const geometry=await page.locator('#cropCanvas').evaluate(canvas=>({width:canvas.width,height:canvas.height,left:document.querySelector('.corner-handle').style.left}));
   assert.ok(geometry.width>60&&geometry.height>100&&parseFloat(geometry.left)>0);
