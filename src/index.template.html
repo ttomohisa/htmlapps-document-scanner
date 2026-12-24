@@ -377,6 +377,61 @@
       #exportSection:has(#resultCard:not(.hidden)) {position:static}
       .result-card {scroll-margin-block:calc(var(--header-height) + 12px) 16px}
     }
+
+    /* Browser Kitty header controls. Keep the touch targets on both layouts. */
+    [data-bk-actions] {
+      --bk-control-color: #666963;
+      --bk-control-hover: #20211f;
+      justify-content: flex-end;
+      align-items: center;
+      column-gap: 16px;
+    }
+    [data-bk-actions] > button[data-bk-action] {
+      box-sizing: border-box;
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      flex: 0 0 44px;
+      width: 44px;
+      height: 44px;
+      min-width: 44px;
+      min-height: 44px;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      box-shadow: none;
+      color: var(--bk-control-color);
+      font: 750 12px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      letter-spacing: normal;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    [data-bk-actions] > [data-bk-action="help"] svg {
+      display: block;
+      width: 20px;
+      height: 20px;
+    }
+    [data-bk-actions] > button[data-bk-action]:hover {
+      color: var(--bk-control-hover);
+      background: transparent;
+      box-shadow: none;
+    }
+    [data-bk-actions] > button[data-bk-action]:active { transform: none; opacity: .65; }
+    [data-bk-actions] > button[data-bk-action]:focus:not(:focus-visible) { outline: none; }
+    [data-bk-actions] > button[data-bk-action]:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: -3px;
+    }
+    @media (max-width: 680px), (pointer: coarse) {
+      [data-bk-actions] { column-gap: 8px; }
+    }
+    .mobile-camera-actions[data-bk-actions] {
+      --bk-control-color: #fff;
+      --bk-control-hover: #fff;
+    }
   </style>
 </head>
 <body>
@@ -386,9 +441,9 @@
       <div class="brand-mark" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#16624f"/><path d="M18 14h28v36H18z" fill="white"/><path d="M13 23v-9h9M51 23v-9h-9M13 41v9h9M51 41v9h-9" fill="none" stroke="white" stroke-width="4" stroke-linecap="round"/><path d="M25 26h14M25 33h14M25 40h9" fill="none" stroke="#16624f" stroke-width="3" stroke-linecap="round"/></svg></div>
       <div class="brand-copy"><h1 class="brand-name"><span data-i18n="appName">提出PDFスキャナー</span></h1><p class="brand-meta" data-i18n="brandMeta">四隅の補正・並べ替え・容量調整</p></div>
     </div>
-    <div class="header-actions">
-      <button class="plain-button" id="langBtn" type="button" aria-label="英語に切り替え" title="英語に切り替え">EN</button>
-      <button class="header-icon" id="helpBtn" type="button" data-i18n-aria="help" aria-label="使い方と注意事項" title="使い方と注意事項"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.8 9a2.35 2.35 0 1 1 3.72 1.9c-.92.67-1.52 1.12-1.52 2.1"/><path d="M12 17h.01"/></svg></button>
+    <div class="header-actions" data-bk-actions>
+      <button class="plain-button" id="langBtn" type="button" aria-label="英語に切り替え" title="英語に切り替え" data-bk-action="language">EN</button>
+      <button class="header-icon" id="helpBtn" type="button" data-i18n-aria="help" aria-label="使い方と注意事項" title="使い方と注意事項" data-bk-action="help" aria-haspopup="dialog" aria-controls="helpDialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.8 9a2.35 2.35 0 1 1 3.72 1.9c-.92.67-1.52 1.12-1.52 2.1"/><path d="M12 17h.01"/></svg></button>
     </div>
   </div>
 </header>
@@ -402,7 +457,7 @@
   <section class="start-card" id="scanSection" data-i18n-aria="navScan" aria-label="スキャン">
     <div class="camera-preview-shell" id="cameraShell">
       <video id="video" autoplay playsinline muted></video><canvas id="guideCanvas"></canvas>
-      <div class="mobile-camera-top"><div class="mobile-camera-title"><span data-i18n="appName">提出PDFスキャナー</span></div><div class="mobile-camera-actions"><button class="mobile-language" id="mobileLangBtn" type="button" aria-label="英語に切り替え" title="英語に切り替え">EN</button><button class="mobile-camera-power" id="mobileCameraPowerBtn" type="button" data-i18n-aria="turnCameraOff" aria-label="カメラをオフ"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3v8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M7.1 5.9a8 8 0 1 0 9.8 0" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button><button id="mobileHelpBtn" type="button" data-i18n-aria="help" aria-label="使い方と注意事項" title="使い方と注意事項"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.8 9a2.35 2.35 0 1 1 3.72 1.9c-.92.67-1.52 1.12-1.52 2.1"/><path d="M12 17h.01"/></svg></button></div></div>
+      <div class="mobile-camera-top"><div class="mobile-camera-title"><span data-i18n="appName">提出PDFスキャナー</span></div><div class="mobile-camera-actions" data-bk-actions><button class="mobile-camera-power" id="mobileCameraPowerBtn" type="button" data-i18n-aria="turnCameraOff" aria-label="カメラをオフ"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3v8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M7.1 5.9a8 8 0 1 0 9.8 0" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button><button class="mobile-language" id="mobileLangBtn" type="button" aria-label="英語に切り替え" title="英語に切り替え" data-bk-action="language">EN</button><button id="mobileHelpBtn" type="button" data-i18n-aria="help" aria-label="使い方と注意事項" title="使い方と注意事項" data-bk-action="help" aria-haspopup="dialog" aria-controls="helpDialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.8 9a2.35 2.35 0 1 1 3.72 1.9c-.92.67-1.52 1.12-1.52 2.1"/><path d="M12 17h.01"/></svg></button></div></div>
       <div class="camera-error" id="cameraError"><div class="camera-error-card"><svg viewBox="0 0 24 24" fill="none"><path d="M3 7h4l2-2h6l2 2h4v12H3z" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="13" r="3.5" stroke="currentColor" stroke-width="1.8"/><path d="M4 4l16 16" stroke="currentColor" stroke-width="1.8"/></svg><h3 data-i18n="cameraErrorTitle">カメラを使用できません</h3><p id="cameraErrorText">カメラを開始できませんでした。</p><div class="camera-error-actions"><button class="primary" id="retryCameraBtn" type="button" data-i18n="retryCamera">再試行</button><button id="errorImportBtn" type="button" data-i18n="importImages">画像を追加</button></div></div></div>
       <div class="camera-empty" id="cameraEmpty"><div><svg viewBox="0 0 64 64" fill="none"><rect x="11" y="17" width="42" height="32" rx="6" stroke="currentColor" stroke-width="3"/><circle cx="32" cy="33" r="9" stroke="currentColor" stroke-width="3"/><path d="m21 17 4-6h14l4 6" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg><strong id="cameraEmptyTitle" data-i18n="cameraReadyTitle">カメラで紙をスキャン</strong><span id="cameraEmptyText" data-i18n="cameraReadyText">カメラが使えない場合も、既存画像から追加できます。</span><button class="mobile-camera-start" id="mobileStartCameraBtn" type="button"><svg viewBox="0 0 24 24" fill="none"><path d="M4 8.5h3l1.5-2h7l1.5 2h3v10H4v-10Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13.5" r="3.2" stroke="currentColor" stroke-width="1.8"/></svg><span data-i18n="startCamera">カメラを開始</span></button></div></div>
       <div class="camera-topbar">
@@ -469,7 +524,7 @@
 </nav>
 <footer><div class="footer-inner"><div class="footer-meta"><span id="footerVersion">v__APP_VERSION__</span><span aria-hidden="true">·</span><span>MIT License</span></div><a class="footer-link" href="https://github.com/ttomohisa/htmlapps-document-scanner" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.86c-2.78.6-3.37-1.18-3.37-1.18-.45-1.15-1.11-1.46-1.11-1.46-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.03A9.6 9.6 0 0 1 12 6.82a9.6 9.6 0 0 1 2.5.34c1.91-1.3 2.75-1.03 2.75-1.03.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.69-4.57 4.94.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>GitHub</a></div></footer>
 
-<dialog id="helpDialog" aria-labelledby="helpTitle"><div class="dialog-head"><h2 id="helpTitle" data-i18n="helpTitle">使い方と注意事項</h2><button class="dialog-close" data-close="helpDialog" type="button" data-i18n-aria="close" aria-label="閉じる"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="dialog-body">
+<dialog id="helpDialog" aria-labelledby="helpTitle" data-bk-panel="help"><div class="dialog-head"><h2 id="helpTitle" data-i18n="helpTitle">使い方と注意事項</h2><button class="dialog-close" data-close="helpDialog" type="button" data-i18n-aria="close" aria-label="閉じる"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="dialog-body">
 <!-- APP:HELP:BEGIN -->
 <h3 data-i18n="helpHowTitle">基本の使い方</h3>
 <ol>
