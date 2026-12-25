@@ -230,3 +230,7 @@ Copyright © 2026 ttomohisa
 開発用チェックにはPowerShellとNode.jsが必要です（npm依存関係なし）。`./scripts/check-repository.ps1` でソース、通常版、自己展開版の復元内容、ルートの `document-scanner.html` に対するワークフローテストを実行します。通常のビルドはカタログ用のルートHTMLも同期します。`./build-standalone.ps1 -OutputDirectory <path>` は既定の配布物を変更せず別フォルダーへ生成し、`./scripts/verify-standalone.ps1 -OutputDirectory <path>` で検証できます。展開内容・ハッシュの一致と、ルートHTMLのずれや別フォルダー生成時の非変更も回帰テストで確認します。
 
 ブラウザーテストにはPlaywrightとChromiumを使います。`node scripts/header-ui.browser.cjs` と `node --test scripts/desktop-workflow.browser.cjs scripts/mobile-workflow.browser.cjs scripts/features.browser.cjs` を実行してください。`SCANNER_TEST_URL` に自己展開版のファイルURLを指定すると、通常版の代わりに自己展開版を検証できます。
+
+## バージョンとライセンス
+
+ヘルプの「アプリ情報」で、このファイルの版、生成日時（UTC）、本体のライセンス全文とソースコードの入手先を確認できます。画面幅が820px以下のときも同じ場所から開けます。「バージョン情報をコピー」に含まれるのは公開ビルド情報だけです。入力内容やファイル名は含みません。

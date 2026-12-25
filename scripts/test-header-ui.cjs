@@ -19,7 +19,7 @@ for (const target of targets) {
   const header = html.match(/<header\b[^>]*>([\s\S]*?)<\/header>/)[1];
   const overlay = html.match(/<div class="mobile-camera-top">([\s\S]*?)<div class="camera-error"/)[1];
   const help = html.match(/<!-- APP:HELP:BEGIN -->([\s\S]*?)<!-- APP:HELP:END -->/)[1];
-  const footer = html.match(/<footer>([\s\S]*?)<\/footer>/)[1];
+  const footer = html.match(/<footer data-bk-footer>([\s\S]*?)<\/footer>/)[1];
   for (const bar of [header, overlay]) {
     assert.ok(!/version-badge|data-app-version|v\d+\.\d+\.\d+/i.test(bar), target + ': no version in the header');
     assert.match(bar, /data-i18n="appName"/);
@@ -27,7 +27,7 @@ for (const target of targets) {
   }
   assert.match(footer, /href="https:\/\/github\.com\/ttomohisa\/htmlapps-document-scanner" target="_blank" rel="noopener noreferrer"/);
   assert.match(footer, /MIT License/);
-  assert.match(help, /<details class="build-details">[\s\S]*<svg class="about-icon"[\s\S]*?<\/details>\s*$/);
+  assert.match(help, /<details data-bk-about class="build-details">[\s\S]*<svg class="about-icon"[\s\S]*?<\/details>\s*$/);
   assert.equal(help.match(/<pre [^>]*id="appLicenseText">([\s\S]*?)<\/pre>/)[1].trim().replace(/\r\n/g, '\n'),
     fs.readFileSync(path.join(root, 'LICENSE'), 'utf8').trim().replace(/\r\n/g, '\n'), target + ': full offline license');
   if (target !== 'src/index.template.html') {

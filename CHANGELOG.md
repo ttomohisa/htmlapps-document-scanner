@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Place the version and app license in the desktop footer. Make version details, source and the license available offline in Help on phones and desktops.
+- Add a version-only copy action with a manual fallback when clipboard access is denied.
+
 ## 1.1.0 - 2026-12-16
 
 - Add several images with the same filter. Each image gets its own corner detection; pause for review when the corners are uncertain.

@@ -231,3 +231,7 @@ Open a saved page with **Preview**, adjust its crop or readability, then choose 
 Development checks require PowerShell and Node.js (no npm dependencies): run `./scripts/check-repository.ps1`. Workflow tests run against the source, readable release, decoded self-extract release and root `document-scanner.html`. The default builder refreshes that root catalog release. `./build-standalone.ps1 -OutputDirectory <path>` generates an isolated copy without changing the root/default output; `./scripts/verify-standalone.ps1 -OutputDirectory <path>` checks it. Verification checks decoded payload parity and manifest hashes, and an isolated regression detects root-release drift and custom-output mutation.
 
 Optional browser checks require Playwright and Chromium: run `node scripts/header-ui.browser.cjs` and `node --test scripts/desktop-workflow.browser.cjs scripts/mobile-workflow.browser.cjs scripts/features.browser.cjs`. Set `SCANNER_TEST_URL` to test the self-extracting file URL instead of the default readable file.
+
+## Version and licensing
+
+In Help, open **About this app** for the version, UTC build time, full app license and source address. This works even in a saved HTML file with no connection. **Copy version info** copies only public build details. Input and filenames stay out of the clipboard.

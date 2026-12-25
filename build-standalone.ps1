@@ -29,6 +29,7 @@ foreach ($token in @('__APP_CONFIG_JSON__','__BUILD_MANIFEST_JSON__','__EMBEDDED
   if ($count -ne 1) { throw "Expected exactly one $token placeholder, found $count." }
 }
 
+$source = & (Join-Path $Root 'scripts/expand-app-info.ps1') -Template $source -Timestamp $manifestObj.generatedAtUtc
 $html = $source.Replace('__APP_CONFIG_JSON__', $configRaw.Trim())
 $html = $html.Replace('__APP_VERSION__', $config.version)
 $html = $html.Replace('__BUILD_UTC__', ($manifestObj.generatedAtUtc.Substring(0,16).Replace('T', ' ') + ' UTC'))

@@ -7,7 +7,7 @@ function Assert-SameBytes($a, $b, $message) {
 }
 try {
   New-Item -ItemType Directory -Force -Path (Join-Path $Fixture 'src'), (Join-Path $Fixture 'scripts') | Out-Null
-  foreach ($name in @('build-standalone.ps1', 'app.config.json', 'src/index.template.html', 'scripts/verify-standalone.ps1')) {
+  foreach ($name in @('build-standalone.ps1', 'app.config.json', 'src/index.template.html', 'scripts/verify-standalone.ps1', 'LICENSE', 'src/app-info.json', 'scripts/expand-app-info.ps1')) {
     Copy-Item (Join-Path $Root $name) (Join-Path $Fixture $name)
   }
   $release = Join-Path $Fixture 'document-scanner.html'
