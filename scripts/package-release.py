@@ -54,8 +54,17 @@ def checked_build(files, config):
     return when
 
 
-def normalized(html, when):
-    # Windows and Linux may use different line endings. Only normalize line endings and build UTC.
+def normalized(html, when, revision=""):
+    # A clean CI checkout embeds its exact SHA. A tracked artifact cannot
+    # contain its own commit. Check the revision and both links before comparing.
+    project = ("https://github.com/" + REPO).encode()
+    source = project + (b"/tree/" + revision.encode() if revision else b"")
+    def link(url):
+        return b'<a data-bk-source href="' + url + b'" rel="noopener noreferrer" target="_blank">' + url + b'</a>'
+    attr = b'data-revision="' + revision.encode() + b'"'
+    require(html.count(attr) == 1 and html.count(link(source)) == 1,
+            "Application information must identify the expected repository and revision")
+    html = html.replace(attr, b'data-revision=""').replace(link(source), link(project))
     label = when[:16].replace("T", " ") + " UTC"
     return html.replace(b"\r\n", b"\n").replace(when.encode(), b"__UTC__").replace(label.encode(), b"__BUILD_LABEL__")
 
@@ -79,7 +88,7 @@ def package(commit, validated, output):
     stamp, comparison = checked_build(snapshot, config), checked_build(fresh, config)
     require(snapshot["index.html"] == git_file("document-scanner.html"),
             "Root distribution HTML is not the release version")
-    require(normalized(snapshot["index.html"], stamp) == normalized(fresh["index.html"], comparison),
+    require(normalized(snapshot["index.html"], stamp) == normalized(fresh["index.html"], comparison, commit),
             "Committed HTML differs from the validated build")
     notes = "docs/releases/" + tag + ".md"
     notes_data = git_file(notes).decode().replace("\r\n", "\n").strip()
