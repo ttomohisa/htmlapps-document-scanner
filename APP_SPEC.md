@@ -111,3 +111,7 @@ Current stable Chromium, Safari, and Firefox. The app must keep the camera off o
 ## v1.1.1 — Interaction requirements
 
 Increase mobile navigation contrast and expose the active correction view on toggle buttons.
+
+## v1.1.2 — Interaction requirements
+
+Capture and export settings now have distinct names for assistive technology. Heading levels now follow the structure of the workspace for easier navigation.
