@@ -239,3 +239,7 @@ In Help, open **About this app** for the version, UTC build time, full app licen
 ## v1.1.1
 
 Increase mobile navigation contrast and expose the active correction view on toggle buttons.
+
+## v1.1.2
+
+Capture and export settings now have distinct names for assistive technology. Heading levels now follow the structure of the workspace for easier navigation.

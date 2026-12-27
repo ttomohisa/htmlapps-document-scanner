@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2 - 2026-12-27
+
+- Capture and export settings now have distinct names for assistive technology. Heading levels now follow the structure of the workspace for easier navigation.
+
 ## 1.1.1 - 2026-12-26
 
 - Increase mobile navigation contrast and expose the active correction view on toggle buttons.
