@@ -476,6 +476,70 @@ test('Copy resolves its source position by ID after asynchronous work and preser
 test('Copy does not turn the 30-image import batch limit into a document page limit',async()=>{
   const h=harness();smallDecode(h);h.state.pages=Array.from({length:30},(_,i)=>smallPage(h,'p'+i));const e=await edit(h,h.state.pages[29]);await h.$('#saveAsNewPageBtn').fire('click');assert.equal(h.state.pages.length,31);await e.done;
 });
+test('Pending Undo counts toward the canvas budget and releases deleted pages when the toast expires',async()=>{
+  const h=harness(), large=page('large');
+  large.canvas={width:4096,height:4096};
+  h.state.pages=[large];
+  let expire;
+  const schedule=h.c.setTimeout;
+  h.c.setTimeout=(fn,ms)=>ms===5000?(expire=fn,123):schedule(fn,ms);
+  const clearing=h.$('#clearAllBtn').click();
+  h.run('confirmUI.finish(true)');await clearing;
+  assert.equal(h.run('retainedPagePixels()'),4096*4096);
+  h.c.extra=smallPage(h,'extra').canvas;
+  const image=await h.run('storePageImage(extra)');
+  assert.equal(image.canvas,null);
+  assert.equal(image.png.blob.type,'image/png');
+  assert.equal(h.c.extra.width,0);
+  expire();
+  assert.equal(h.state.lastDeleted,null);
+  assert.equal(h.run('retainedPagePixels()'),0);
+  assert.equal(h.$('#toast').classList.contains('show'),false);
+  h.$('#toastAction').click();
+  assert.equal(h.state.pages.length,0);
+});
+test('Pages beyond the pixel budget rotate, reopen and export one lossless image at a time',async()=>{
+  const h=harness();smallDecode(h);
+  const large=page('large');
+  large.canvas={width:4096,height:4096};
+  h.state.pages=[large];
+  const adding=h.run("importFiles([{name:'extra.png'}])");await tick();
+  await h.$('#addPageBtn').click();await adding;
+  const p=h.state.pages[1], source=p.sourceBlob;
+  assert.equal(p.canvas,null);
+  assert.equal(p.png.blob.type,'image/png');
+  assert.deepEqual([p.png.width,p.png.height],[40,32]);
+  await pageAction(h,p.id,'rotate');
+  assert.equal(p.rotation,1);
+  assert.deepEqual([p.png.width,p.png.height],[32,40]);
+  const editor=await edit(h,p);
+  assert.equal(editor.ed.sourceBlob,source);
+  assert.equal(editor.ed.rotation,1);
+  h.$('#editorCloseBtn').click();await editor.done;
+  h.state.pages=[p];
+  h.run(`canvasFromBlob=async blob=>{
+    if(blob!==state.pages[0].png.blob)throw Error('must decode the corrected image');
+    const c=document.createElement('canvas');c.width=32;c.height=40;
+    globalThis.decoded=c;return c;
+  }`);
+  await h.run('generatePdf()');
+  assert.match(await h.state.lastPdf.blob.text(),/\/Width 32 \/Height 40/);
+  assert.equal(h.c.decoded.width,0,'release the temporary decode after export');
+  assert.equal(p.canvas,null);
+});
+test('Cancel during a deferred PNG encode cannot append a page or discard the previous PDF',async()=>{
+  const h=harness();smallDecode(h);
+  const large=page('large');large.canvas={width:4096,height:4096};
+  h.state.pages=[large];const ready=pdf(h);
+  h.run(`canvasToBlob=(canvas,type)=>type==='image/png'?
+    new Promise(resolve=>globalThis.finishPng=resolve):Promise.resolve(new Blob(['editable']))`);
+  const adding=h.run("importFiles([{name:'extra.png'}])");await tick();
+  const saving=h.$('#addPageBtn').click();await tick();
+  h.$('#editorCloseBtn').click();await adding;
+  h.c.finishPng(new Blob(['canceled']));await saving;
+  assert.deepEqual(order(h),['large']);
+  assert.equal(h.state.lastPdf.blob,ready);
+});
 test('Copy without a compressed source encodes its own editable source without changing original',async()=>{
   const h=harness(),a=smallPage(h,'a');a.sourceBlob=null;h.state.pages=[a];const e=await edit(h,a);await h.$('#saveAsNewPageBtn').fire('click');assert.equal(h.state.pages.length,2);await e.done;
   const copy=h.state.pages[1];assert.ok(copy.sourceBlob instanceof Blob);assert.equal(copy.sourceBlob.type,'image/jpeg');assert.equal(a.sourceBlob,null);assert.notEqual(copy.canvas,a.canvas);

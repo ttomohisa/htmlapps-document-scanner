@@ -667,7 +667,6 @@ function applyI18n(){document.documentElement.lang=state.lang;$$('[data-i18n]').
 function initialLanguage(){let saved=null;try{saved=localStorage.getItem('bk-scanner-lang')}catch{}if(saved==='ja'||saved==='en')return saved;return navigator.language?.toLowerCase().startsWith('ja')?'ja':'en'}
 state.lang=initialLanguage();
 function status(msg,ms=2600){const el=$('#statusLine');el.textContent=msg;el.classList.add('show');clearTimeout(status.timer);status.timer=setTimeout(()=>el.classList.remove('show'),ms)}
-function toast(msg,action=true){$('#toastText').textContent=msg;$('#toastAction').classList.toggle('hidden',!action);$('#toast').classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('#toast').classList.remove('show'),5000)}
 function busy(show,title='',detail=''){const el=$('#busy');el.classList.toggle('show',show);if(title)$('#busyTitle').textContent=title;$('#busyDetail').textContent=detail}
 function formatBytes(n){if(!Number.isFinite(n))return '—';if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(n<10240?1:0)+' KB';return (n/1048576).toFixed(n<10485760?2:1)+' MB'}
 function uid(){return crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2)}
@@ -1024,6 +1023,7 @@ async function importFiles(files){
     if(state.importQueue===queue){
       const hadStopFocus=document.activeElement===stop;
       state.importQueue=null;stop.classList.add('hidden');busy(false);
+      releaseWarpStorage();
       if(hadStopFocus||stopControlUsed)restorePageFocus();
     }
   }
@@ -1032,6 +1032,7 @@ function stopBatchImport(){
   const queue=state.importQueue;
   if(!queue||queue.batchFilter===null||queue.cancelled||state.editor)return;
   queue.cancelled=true;state.importQueue=null;
+  releaseWarpStorage();
   $('#stopBatchBtn').classList.add('hidden');busy(false);
   restorePageFocus();
   status(t('batchStopped'));
@@ -1068,7 +1069,18 @@ async function openEditorFromSource(source,label,detectionHint=null,options){
   state.editor=newPageEditor(source,label,{corners,confidence});
   return await showEditor();
 }
-async function openEditorFromPage(page){if(state.exportRunning||state.importQueue)return;busy(true,t('processing'));try{let source;if(page.sourceBlob)source=await canvasFromBlob(page.sourceBlob);else{source=document.createElement('canvas');source.width=page.canvas.width;source.height=page.canvas.height;source.getContext('2d').drawImage(page.canvas,0,0)}const corners=page.corners?.map(p=>({...p}))||defaultCorners(source.width,source.height);state.editor={source,sourceBlob:page.sourceBlob||null,label:page.label||'',corners,filter:page.filter||'none',confidence:page.confidence||.9,mode:'edit',pageId:page.id,rotation:page.rotation||0,view:'preview',editorZoom:1,editorPanX:0,editorPanY:0};busy(false);return await showEditor()}catch(e){console.warn(e);busy(false);status(t('fileUnsupported'))}}
+async function openEditorFromPage(page){
+  if(state.exportRunning||state.importQueue)return;
+  busy(true,t('processing'));
+  try{
+    const source=page.sourceBlob?await canvasFromBlob(page.sourceBlob):await withPageCanvas(page,copyCanvas);
+    const corners=page.corners?.map(p=>({...p}))||defaultCorners(source.width,source.height);
+    state.editor={source,sourceBlob:page.sourceBlob||null,label:page.label||'',corners,filter:page.filter||'none',
+      confidence:page.confidence||.9,mode:'edit',pageId:page.id,rotation:page.rotation||0,view:'preview',
+      editorZoom:1,editorPanX:0,editorPanY:0};
+    busy(false);return await showEditor();
+  }catch(e){console.warn(e);busy(false);status(t('fileUnsupported'))}
+}
 function showEditor(){const ed=state.editor;if(!ed)return Promise.resolve('cancel');syncEditorUi();return new Promise(resolve=>{state.editorResolve=resolve;$('#editorDialog').showModal();requestAnimationFrame(renderEditor)})}
 function syncEditorUi(){
   const ed=state.editor;if(!ed)return;
@@ -1099,7 +1111,10 @@ function syncEditorUi(){
   $$('.corner-handle').forEach(h=>h.classList.toggle('hidden',!corners));
   $('#editorZoomResetBtn').textContent=Math.round((ed.editorZoom||1)*100)+'%';
 }
-function editorOutput(ed,maxLong=1800){let out=warpPerspective(ed.source,ed.corners,maxLong);out=applyFilter(out,ed.filter);for(let i=0;i<(ed.rotation||0);i++)out=rotateCanvas(out);return out}
+function editorOutput(ed,maxLong=1800){
+  const out=applyFilter(warpPerspective(ed.source,ed.corners,maxLong),ed.filter);
+  return ed.rotation?rotateCanvas(out,ed.rotation):out;
+}
 function clampEditorPan(ed,stageW,stageH,canvasW,canvasH){
   const overflowX=Math.max(0,(canvasW-stageW)/2+18),overflowY=Math.max(0,(canvasH-stageH)/2+18);
   ed.editorPanX=clamp(ed.editorPanX||0,-overflowX,overflowX);ed.editorPanY=clamp(ed.editorPanY||0,-overflowY,overflowY);
@@ -1206,6 +1221,13 @@ function copyCanvas(source){
 
 // This canvas is scratch space only. No saved page may own its drawing buffer.
 let warpGL,warpMatrix;
+function releaseWarpStorage(){
+  const gl=warpGL;
+  if(!gl||!warpMatrix||gl.isContextLost())return;
+  // Keep the program and context, but release the last full-sized image and texture.
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  gl.canvas.width=gl.canvas.height=1;
+}
 function setupWarpProgram(gl){
   const program=gl.createProgram();
   function attach(type,code){
@@ -1308,14 +1330,49 @@ function restorePageFocus(pageId,action='preview'){
   const targets=[card?.querySelector(`[data-action="${action}"]`),$('#mobileNav button.active'),$('#importBtn'),$('#importRoundBtn')];
   for(const target of targets){if(!target?.isConnected||target.disabled||!target.getClientRects().length)continue;target.focus({preventScroll:true});if(document.activeElement===target)break}
 }
-function finishEditor(result,expected=state.editor){if(!expected||state.editor!==expected)return;if(result==='cancel'&&state.importQueue)state.importQueue.cancelled=true;const resolve=state.editorResolve;state.editorResolve=null;state.editor=null;$('#cornerLoupe').hidden=true;busy(false);if($('#editorDialog').open)$('#editorDialog').close();if(expected.mode==='edit')restorePageFocus(expected.pageId);if(resolve)resolve(result)}
+function finishEditor(result,expected=state.editor){
+  if(!expected||state.editor!==expected)return;
+  if(result==='cancel'&&state.importQueue)state.importQueue.cancelled=true;
+  const resolve=state.editorResolve;
+  state.editorResolve=null;state.editor=null;
+  $('#cornerLoupe').hidden=true;busy(false);
+  if($('#editorDialog').open)$('#editorDialog').close();
+  $('#cropCanvas').width=0;
+  if(!state.importQueue)releaseWarpStorage();
+  if(expected.mode==='edit')restorePageFocus(expected.pageId);
+  if(resolve)resolve(result);
+}
+// Bound the retained RGBA canvases (about 64 MiB), independent of page count.
+// Pending Undo still owns its pages. Keep additional corrected pixels losslessly.
+const maxPagePixels=16*1024*1024;
+function retainedPagePixels(){
+  const pixels=page=>page.canvas?page.canvas.width*page.canvas.height:0;
+  const undo=state.lastDeleted;
+  const deleted=undo?.all||(undo?.page?[undo.page]:[]);
+  return [...state.pages,...deleted].reduce((total,page)=>total+pixels(page),0);
+}
+async function storePageImage(canvas){
+  const {width,height}=canvas;
+  if(retainedPagePixels()+width*height<=maxPagePixels)return {canvas,png:null};
+  const blob=await canvasToBlob(canvas,'image/png');
+  canvas.width=0;
+  return {canvas:null,png:{width,height,blob}};
+}
+async function withPageCanvas(page,operation){
+  if(page.canvas)return operation(page.canvas);
+  const canvas=await canvasFromBlob(page.png.blob);
+  try{return await operation(canvas)}
+  finally{canvas.width=0}
+}
 async function encodePageSnapshot(snapshot,isCurrent){
   if(!isCurrent())return null;
   const filtered=editorOutput(snapshot,2600),thumb=await canvasToDataURLThumb(filtered);
   if(!isCurrent())return null;
   const sourceBlob=snapshot.sourceBlob||await canvasToBlob(snapshot.source,'image/jpeg',.94);
   if(!isCurrent())return null;
-  return {canvas:filtered,filter:snapshot.filter,rotation:snapshot.rotation||0,thumb,label:snapshot.label||'',
+  const image=await storePageImage(filtered);
+  if(!isCurrent())return null;
+  return {...image,filter:snapshot.filter,rotation:snapshot.rotation||0,thumb,label:snapshot.label||'',
     sourceBlob,corners:snapshot.corners,confidence:snapshot.confidence};
 }
 async function saveEditorPage(asNew=false,batch=false){
@@ -1349,9 +1406,53 @@ function invalidatePdf(){
   state.lastPdf=null;
   $('#resultCard').classList.add('hidden');
 }
-function renderPages(){cancelPageDrag();const g=$('#pageGrid');g.innerHTML='';state.pages.forEach((p,i)=>{const card=document.createElement('article');card.className='page-card';card.dataset.id=p.id;card.tabIndex=0;card.setAttribute('aria-label',`${t('page')} ${i+1}`);card.innerHTML=`<div class="page-thumb"><img src="${p.thumb}" alt="${t('page')} ${i+1}" draggable="false"><span class="page-number">${i+1}</span><span class="drag-hint">${icons.grip}</span></div><div class="page-meta"><span>${p.canvas.width}×${p.canvas.height}</span><div class="page-actions"><button class="mini-icon" type="button" data-action="preview" aria-label="${t('preview')}">${icons.eye}</button><button class="mini-icon" type="button" data-action="rotate" aria-label="${t('rotate')}">${icons.rotate}</button><button class="mini-icon danger" type="button" data-action="delete" aria-label="${t('delete')}">${icons.trash}</button></div></div>`;g.appendChild(card);bindPageDrag(card)});const has=state.pages.length>0;g.classList.toggle('hidden',!has);$('#pagesEmpty').classList.toggle('hidden',has);$('#clearAllBtn').classList.toggle('hidden',!has);$('#pageCount').textContent=state.pages.length;$('#summaryPages').textContent=state.pages.length;const mobileCount=$('#mobileNavPagesCount');mobileCount.textContent=state.pages.length;mobileCount.classList.toggle('hidden',!has);renderPdfThumbnails();renderSummary()}
-$('#pageGrid').addEventListener('click',async e=>{const btn=e.target.closest('[data-action]');if(!btn)return;const card=btn.closest('.page-card'),idx=state.pages.findIndex(p=>p.id===card.dataset.id);if(idx<0)return;if(btn.dataset.action==='preview'){await openEditorFromPage(state.pages[idx])}else if(btn.dataset.action==='rotate'){const p=state.pages[idx];p.canvas=rotateCanvas(p.canvas);p.rotation=((p.rotation||0)+1)%4;p.thumb=await canvasToDataURLThumb(p.canvas);renderPages();invalidatePdf();restorePageFocus(p.id,'rotate')}else if(btn.dataset.action==='delete'){if(await confirmUI.ask(t('deletePageTitle'),t('deletePageMessage'))){const [page]=state.pages.splice(idx,1);state.lastDeleted={page,index:idx};renderPages();toast(t('pageDeleted'),true);invalidatePdf();restorePageFocus(state.pages[Math.min(idx,state.pages.length-1)]?.id)}}});
-$('#toastAction').addEventListener('click',()=>{if(!state.lastDeleted)return;const {page,index,all}=state.lastDeleted;if(all)state.pages.unshift(...all);else if(page)state.pages.splice(Math.min(index,state.pages.length),0,page);state.lastDeleted=null;$('#toast').classList.remove('show');renderPages();invalidatePdf();restorePageFocus((all?.[0]||page)?.id)});
+function renderPages(){cancelPageDrag();const g=$('#pageGrid');g.innerHTML='';state.pages.forEach((p,i)=>{const {width,height}=p.canvas||p.png;const card=document.createElement('article');card.className='page-card';card.dataset.id=p.id;card.tabIndex=0;card.setAttribute('aria-label',`${t('page')} ${i+1}`);card.innerHTML=`<div class="page-thumb"><img src="${p.thumb}" alt="${t('page')} ${i+1}" draggable="false"><span class="page-number">${i+1}</span><span class="drag-hint">${icons.grip}</span></div><div class="page-meta"><span>${width}×${height}</span><div class="page-actions"><button class="mini-icon" type="button" data-action="preview" aria-label="${t('preview')}">${icons.eye}</button><button class="mini-icon" type="button" data-action="rotate" aria-label="${t('rotate')}">${icons.rotate}</button><button class="mini-icon danger" type="button" data-action="delete" aria-label="${t('delete')}">${icons.trash}</button></div></div>`;g.appendChild(card);bindPageDrag(card)});const has=state.pages.length>0;g.classList.toggle('hidden',!has);$('#pagesEmpty').classList.toggle('hidden',has);$('#clearAllBtn').classList.toggle('hidden',!has);$('#pageCount').textContent=state.pages.length;$('#summaryPages').textContent=state.pages.length;const mobileCount=$('#mobileNavPagesCount');mobileCount.textContent=state.pages.length;mobileCount.classList.toggle('hidden',!has);renderPdfThumbnails();renderSummary()}
+async function rotatePage(page){
+  const previous=page.canvas||page.png;
+  busy(true,t('processing'));
+  try{
+    const rotated=await withPageCanvas(page,source=>rotateCanvas(source));
+    const thumb=await canvasToDataURLThumb(rotated);
+    // A rotation keeps the pixel count unchanged for an already resident page.
+    const image=page.canvas?{canvas:rotated}:await storePageImage(rotated);
+    if(!state.pages.includes(page)||(page.canvas||page.png)!==previous)return;
+    Object.assign(page,image,{thumb,rotation:((page.rotation||0)+1)%4});
+    renderPages();invalidatePdf();restorePageFocus(page.id,'rotate');
+  }catch(e){console.warn(e);status(t('processingFailed'))}
+  finally{busy(false)}
+}
+$('#pageGrid').addEventListener('click',async e=>{
+  const btn=e.target.closest('[data-action]');
+  if(!btn)return;
+  const card=btn.closest('.page-card'),idx=state.pages.findIndex(p=>p.id===card.dataset.id);
+  if(idx<0)return;
+  if(btn.dataset.action==='preview')await openEditorFromPage(state.pages[idx]);
+  else if(btn.dataset.action==='rotate')await rotatePage(state.pages[idx]);
+  else if(btn.dataset.action==='delete'&&await confirmUI.ask(t('deletePageTitle'),t('deletePageMessage'))){
+    const [page]=state.pages.splice(idx,1);
+    offerUndo(t('pageDeleted'),{page,index:idx});
+    renderPages();invalidatePdf();restorePageFocus(state.pages[Math.min(idx,state.pages.length-1)]?.id);
+  }
+});
+function dismissUndo(){
+  clearTimeout(offerUndo.timer);
+  state.lastDeleted=null;
+  $('#toast').classList.remove('show');
+}
+function offerUndo(message,deleted){
+  clearTimeout(offerUndo.timer);
+  state.lastDeleted=deleted;
+  $('#toastText').textContent=message;
+  $('#toast').classList.add('show');
+  offerUndo.timer=setTimeout(dismissUndo,5000);
+}
+$('#toastAction').addEventListener('click',()=>{
+  if(!state.lastDeleted)return;
+  const {page,index,all}=state.lastDeleted;
+  if(all)state.pages.unshift(...all);
+  else state.pages.splice(Math.min(index,state.pages.length),0,page);
+  dismissUndo();renderPages();invalidatePdf();restorePageFocus((all?.[0]||page)?.id);
+});
 
 function cancelPageDrag(){state.drag?.cancel()}
 function movePage(id,to){
@@ -1618,7 +1719,7 @@ async function generatePdf(){
   const limit=selectedSizeLimit();
   if(limit===null||!state.pages.length||state.exportRunning||state.editor||state.importQueue)return;
   const focusReview=document.activeElement===$('#generateBtn');
-  const paper=$('#paperSelect').value,override=$('#colorSelect').value,pages=state.pages.map(({id,canvas})=>({id,canvas}));
+  const paper=$('#paperSelect').value,override=$('#colorSelect').value,pages=state.pages.map(({id,canvas,png})=>({id,canvas,png}));
   invalidatePdf();state.exportRunning=true;syncLimitControls(limit);
   const revision=state.pdfRevision, current=()=>state.pdfRevision===revision;
   busy(true,t('buildingPdf'),t('compressing'));
@@ -1627,7 +1728,8 @@ async function generatePdf(){
     for(let i=0;i<pages.length;i++){
       if(!current())return null;
       $('#busyDetail').textContent=(i+1)+' / '+pages.length;
-      entries.push(await compressPage(pages[i],override,budget));
+      const page=pages[i];
+      entries.push(await withPageCanvas(page,canvas=>compressPage({id:page.id,canvas},override,budget)));
       await sleep(0);
     }
     return current()?entries:null;
@@ -1734,7 +1836,12 @@ $('#resetCornersBtn').addEventListener('click',()=>{if(!state.editor)return;Obje
 if(typeof ResizeObserver!=='undefined'){
   new ResizeObserver(()=>{if($('#editorDialog').open)renderEditor()}).observe($('#cropStage'));
 }
-$('#clearAllBtn').addEventListener('click',async()=>{if(await confirmUI.ask(t('clearTitle'),t('clearMessage'),t('delete'))){const old=state.pages.slice();state.pages=[];state.lastDeleted={page:null,index:0,all:old};renderPages();toast(t('allDeleted'),true);invalidatePdf();restorePageFocus()}});
+$('#clearAllBtn').addEventListener('click',async()=>{
+  if(!await confirmUI.ask(t('clearTitle'),t('clearMessage'),t('delete')))return;
+  offerUndo(t('allDeleted'),{all:state.pages});
+  state.pages=[];
+  renderPages();invalidatePdf();restorePageFocus();
+});
 for(const [id,event] of [['limitAmount','input'],['limitUnit','change']]){
   $('#'+id).addEventListener(event,()=>{
     if($('#limitSelect').value!=='custom')return;
