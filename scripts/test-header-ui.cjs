@@ -6,6 +6,8 @@ const path = require('node:path');
 const zlib = require('node:zlib');
 const root = path.resolve(__dirname, '..');
 const config = JSON.parse(fs.readFileSync(path.join(root, 'app.config.json'), 'utf8'));
+const spec = fs.readFileSync(path.join(root, 'APP_SPEC.md'), 'utf8');
+assert.equal(spec.match(/^- \*\*Version:\*\* `([^`]+)`/m)?.[1], config.version, 'specification version matches the application');
 const targets = process.argv.includes('--source-only') ? ['src/index.template.html'] :
   ['src/index.template.html', 'dist/index.html', 'dist/index.self-extract.html', 'document-scanner.html'];
 for (const target of targets) {

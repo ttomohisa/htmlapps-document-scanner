@@ -32,7 +32,7 @@
     .header-actions{margin-left:auto;display:flex;align-items:center;gap:2px}.header-actions button{min-width:40px;min-height:40px}.plain-button{min-width:0;padding:5px 1px;border:0;background:transparent;color:var(--muted);font-size:12px;font-weight:750;cursor:pointer}.plain-button:hover{color:var(--text)}.header-icon{width:32px;height:32px;display:grid;place-items:center;border:0;background:transparent;color:var(--muted);border-radius:8px;cursor:pointer}.header-icon:hover{color:var(--text);background:var(--surface-muted)}.header-icon svg{width:20px;height:20px}
     .main{width:min(1180px,100%);margin:0 auto;padding:18px clamp(14px,2.8vw,30px) 36px}.intro{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:16px}.intro p{margin:0;font-size:15px}.local-badge{display:inline-flex;align-items:center;gap:7px;flex:0 0 auto;padding:4px 0;border:0;border-radius:0;color:var(--accent);background:transparent;font-size:12px;font-weight:500;white-space:nowrap}.local-badge svg{width:15px;height:15px}
     .start-card{display:grid;grid-template-columns:minmax(0,1.48fr) minmax(270px,.52fr);gap:18px;padding:16px;border:1px solid var(--line);border-radius:20px;background:var(--surface);box-shadow:var(--shadow-sm)}
-    .camera-preview-shell{position:relative;height:clamp(460px,calc(100vh - 190px),640px);min-height:460px;overflow:hidden;border:1px solid rgba(255,255,255,.08);border-radius:20px;background:#0d100f;color:#fff;box-shadow:0 18px 42px rgba(25,28,24,.15),inset 0 0 0 1px rgba(255,255,255,.03);--digital-zoom:1}.camera-preview-shell:after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(to bottom,rgba(0,0,0,.34),transparent 20%,transparent 61%,rgba(0,0,0,.58))}.camera-preview-shell video{position:absolute;z-index:0;inset:0;width:100%;height:100%;object-fit:cover;background:#0d100f;transform:scale(var(--digital-zoom,1));transform-origin:center;transition:transform .08s linear}.camera-preview-shell video.mirror{transform:scaleX(-1) scale(var(--digital-zoom,1))}
+    .camera-preview-shell{position:relative;height:clamp(460px,calc(100vh - 190px),640px);min-height:460px;overflow:hidden;border:1px solid rgba(255,255,255,.08);border-radius:20px;background:#0d100f;color:#fff;box-shadow:0 18px 42px rgba(25,28,24,.15),inset 0 0 0 1px rgba(255,255,255,.03);--digital-zoom:1}.camera-preview-shell:after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(to bottom,rgba(0,0,0,.34),transparent 20%,transparent 61%,rgba(0,0,0,.58))}.camera-preview-shell video{position:absolute;z-index:0;inset:0;width:100%;height:100%;object-fit:cover;background:#0d100f;transform:scale(var(--digital-zoom,1));transform-origin:center}
     .camera-empty{position:absolute;z-index:3;inset:0;display:grid;place-items:center;padding:24px;text-align:center;background:radial-gradient(circle at 50% 38%,#2a2e2a,#101311 72%)}.camera-empty>div>svg{width:54px;height:54px;margin:0 auto 12px;opacity:.82}.camera-empty strong{display:block;font-size:16px}.camera-empty>div>span{display:block;margin-top:6px;color:#c9cec8;font-size:12px}
     #guideCanvas{position:absolute;z-index:2;inset:0;width:100%;height:100%;pointer-events:none}.camera-topbar{position:absolute;z-index:6;top:12px;left:12px;right:12px;display:flex;align-items:center;justify-content:space-between;gap:8px}.camera-top-actions{display:flex;align-items:center;gap:7px}.camera-chip{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:6px 10px;border:1px solid rgba(255,255,255,.18);border-radius:999px;background:rgba(10,13,12,.61);color:#fff;backdrop-filter:blur(12px) saturate(1.1);font-size:11px;font-weight:700;box-shadow:0 4px 18px rgba(0,0,0,.12)}.camera-chip svg{width:15px;height:15px}.camera-chip.good{background:rgba(15,84,63,.76)}.camera-power-btn{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:6px 10px;border:1px solid rgba(255,255,255,.18);border-radius:999px;background:rgba(10,13,12,.61);color:#fff;backdrop-filter:blur(12px);font-size:10px;font-weight:800;cursor:pointer}.camera-power-btn:hover{background:rgba(255,255,255,.13)}.camera-power-btn svg{width:15px;height:15px}.camera-power-btn.is-off{background:rgba(255,255,255,.92);color:#171a18}.camera-power-state{min-width:24px;text-align:center;letter-spacing:.04em}
     .camera-bottom,.mobile-zoom-bar,#detectChip{transition:opacity .18s ease,transform .18s ease}.camera-preview-shell.camera-off .camera-bottom,.camera-preview-shell.camera-off .mobile-zoom-bar,.camera-preview-shell.camera-off #detectChip,.camera-preview-shell.camera-off #autoChip{opacity:0;pointer-events:none}
@@ -564,19 +564,19 @@
 <!-- APP:HELP:BEGIN -->
 <h3 data-i18n="helpHowTitle">基本の使い方</h3>
 <ol>
-  <li data-i18n="helpStep1">「カメラを開始」で書類を撮影するか、「画像を追加」で写真を選びます。カメラは上の電源ボタンで止められます。</li>
+  <li data-i18n="helpStep1">「カメラを開始」を押し、書類全体が画面に収まるように撮影します。保存済みの写真は「画像を追加」で選びます。</li>
   <li data-i18n="helpStep2">「四隅補正」で丸い印を紙の角に合わせ、「仕上がり」で色や文字を確認してページを追加します。</li>
   <li><span class="help-pc" data-i18n="helpStep3">ページをドラッグして並べ替えます。目のアイコンから補正をやり直せます。</span><span class="help-phone" data-i18n="helpStep3Phone">ページ右上のつまみをドラッグして並べ替えます。目のアイコンから補正をやり直せます。</span></li>
   <li data-i18n="helpStep4">用紙、色、容量上限を選びます。希望の上限が選択肢になければ「任意指定」を使います。PDFを作成し、実際の容量と仕上がりを確認して保存します。</li>
 </ol>
 <p data-i18n="helpBatch">複数の画像は「仕上がり」で「この色設定でまとめて追加」を選べます。四隅は画像ごとに検出し、判断しづらい画像では止まります。</p>
 <h3 data-i18n="helpPrivacyTitle">プライバシー</h3>
-<p data-i18n="helpPrivacyText">画像やPDFはサーバーに送信しません。ページを再読み込みしたりタブを閉じたりすると、作業内容は消えます。</p>
+<p data-i18n="helpPrivacyText">画像やPDFはサーバーに送信しません。電源ボタンを押すか、タブが非表示になるとカメラが止まります。「カメラを開始」で再開できます。再読み込みしたりタブを閉じたりすると作業内容は消えます。</p>
 <h3 data-i18n="helpLimitTitle">注意事項</h3>
 <ul>
   <li data-i18n="helpLimit1">カメラにはブラウザーの許可が必要です。画像の読み込みには不要です。</li>
   <li data-i18n="helpLimit2">影や反射で紙の端を誤認することがあります。四隅を拡大して確認してください。</li>
-  <li data-i18n="helpLimit3">容量を抑えると小さな文字がぼやけることがあります。提出前に「PDFを開いて確認」で文字を拡大してみてください。</li>
+  <li data-i18n="helpLimit3">提出先が1 MBを1,000,000バイトと指定している場合は「任意指定」を使います。容量を抑えると小さな文字がぼやけることがあります。「PDFを開いて確認」で文字を拡大してみてください。</li>
   <li data-i18n="helpLimit4">各ページは画像です。文字の検索やコピーはできません。</li>
 </ul>
         <details data-bk-about class="build-details">
@@ -658,8 +658,8 @@ const icons = {
   warn:'<svg viewBox="0 0 24 24" fill="none"><path d="m12 3 9 17H3L12 3Z" stroke="currentColor" stroke-width="1.7"/><path d="M12 9v5M12 17h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'
 };
 const I18N = {
-  ja:{helpBatch:'複数の画像は「仕上がり」で「この色設定でまとめて追加」を選べます。四隅は画像ごとに検出し、判断しづらい画像では止まります。',pageMoved:'{page}番目に移動しました。',customLimit:'任意指定',limitAmountLabel:'容量の数値',limitUnitLabel:'容量の単位',limitDecimal:'1 KB = 1,000 B、1 MB = 1,000,000 B',limitInvalid:'1バイト以上の容量を入力してください。小数点は「.」を使います。',limitOver:'容量上限を超えています',limitWithin:'容量上限内',pdfFailed:'PDFを作成できませんでした。もう一度お試しください。',batchAdd:'この色設定でまとめて追加',batchReview:'四隅を確認してください。まとめて追加を一時停止しました。',batchProcessing:'画像をまとめて追加しています',batchStopped:'追加済みのページを残して終了しました。',batchUnreadable:'まとめて追加できない画像をスキップしました：',dropImages:'書類の画像をドロップ',dropImagesHelp:'複数の画像をまとめて選べます。',cornerKeyHint:'矢印キーで1 px、Shift＋矢印キーで10 px動かせます。',cornerTL:'左上の角',cornerTR:'右上の角',cornerBR:'右下の角',cornerBL:'左下の角',appName:'提出PDFスキャナー',brandMeta:'四隅の補正・並べ替え・容量調整',help:'使い方と注意事項',close:'閉じる',introText:'書類を撮影するか、画像を選んでPDFにまとめます。',localOnly:'完全ローカル処理',cameraReadyTitle:'カメラで紙をスキャン',cameraReadyText:'カメラが使えない場合も、既存画像から追加できます。',cameraOffTitle:'カメラはオフです',cameraOffText:'書類を撮影するか、画像を選んでPDFにまとめます。',turnCameraOff:'カメラをオフ',turnCameraOn:'カメラをオン',cameraOff:'カメラを停止しました',detectWaiting:'書類を探しています',detectFound:'書類を認識',detectSteady:'そのまま動かさずに',autoArmed:'自動撮影 ON',torch:'ライト',switchCamera:'カメラ切替',capture:'撮影',importImages:'画像を追加',chooseFromFiles:'ファイルから選択',scanOptions:'撮影アシスト',autoDesc:'書類が止まったら自動で撮影できます。',autoCapture:'自動撮影',zoom:'ズーム',zoomOptical:'カメラズーム',zoomDigital:'デジタルズーム',goodScanTitle:'きれいに撮るコツ',goodScanText:'紙の四辺が見えるように、影を避けて真上から。自動認識が外れても次の画面で直せます。',existingImages:'すでに撮った画像から',existingImagesText:'複数の画像をまとめて選べます。',startCamera:'カメラを開始',stopCamera:'カメラを停止',pages:'ページ',pagesDesc:'ページをドラッグして並べ替えます。',clearAll:'すべて削除',noPages:'まだページがありません',noPagesText:'撮影または画像追加から始めてください。',submissionPdf:'提出用PDF',submissionPdfDesc:'提出先の条件に合わせて、紙サイズ・色・容量をまとめて調整します。',submissionConditions:'提出条件',sizeLimitPrefix:'上限',quickPreset:'提出条件プリセット',presetStandard:'標準に戻す',presetBw:'白黒',paperSize:'用紙',originalRatio:'元の比率',pdfColor:'PDFの色',keepPageFilter:'各ページ設定',color:'カラー',grayscale:'グレー',blackWhite:'白黒',maxSize:'容量上限',noLimit:'指定なし',filename:'出力ファイル名',filenameHelp:'.pdf は自動で付きます。',navScan:'スキャン',navPages:'ページ',navPdf:'PDF',readyCheck:'提出前チェック',openPdf:'PDFを開いて確認',downloadPdf:'PDFを保存',sharePdf:'共有',currentSettings:'現在の設定',currentSettingsDesc:'容量上限がある場合は、読める範囲で画質と解像度を自動調整します。',pagesLabel:'ページ数',generatePdf:'PDFを作成',helpStep3Phone:'ページ右上のつまみをドラッグして並べ替えます。目のアイコンから補正をやり直せます。',buildInfo:'アプリ情報',appVersion:'バージョン',appLicense:'本体ライセンス',builtAt:'生成日時',licenseTextTitle:'ライセンス全文',thirdParty:'外部ライブラリは使用していません。',helpTitle:'使い方と注意事項',helpHowTitle:'基本の使い方',helpStep1:'「カメラを開始」で書類を撮影するか、「画像を追加」で写真を選びます。カメラは上の電源ボタンで止められます。',helpStep2:'「四隅補正」で丸い印を紙の角に合わせ、「仕上がり」で色や文字を確認してページを追加します。',helpStep3:'ページをドラッグして並べ替えます。目のアイコンから補正をやり直せます。',helpStep4:'用紙、色、容量上限を選びます。希望の上限が選択肢になければ「任意指定」を使います。PDFを作成し、実際の容量と仕上がりを確認して保存します。',helpPrivacyTitle:'プライバシー',helpPrivacyText:'画像やPDFはサーバーに送信しません。ページを再読み込みしたりタブを閉じたりすると、作業内容は消えます。',helpLimitTitle:'注意事項',helpLimit1:'カメラにはブラウザーの許可が必要です。画像の読み込みには不要です。',helpLimit2:'影や反射で紙の端を誤認することがあります。四隅を拡大して確認してください。',helpLimit3:'容量を抑えると小さな文字がぼやけることがあります。提出前に「PDFを開いて確認」で文字を拡大してみてください。',helpLimit4:'各ページは画像です。文字の検索やコピーはできません。',adjustPage:'ページを補正',previewPage:'ページを確認',finishPreview:'仕上がり',cornerAdjust:'四隅補正',cornerTitle:'四隅を確認',cornerText:'緑の枠が紙の端に合うように丸を動かしてください。拡大して細かく合わせられます。',autoDetected:'自動認識しました',manualFallback:'合わない場合は四隅を調整できます。',cornerRange:'補正範囲',cornerRangeText:'認識をやり直すか、画像全体を使う範囲に戻せます。',zoomOut:'縮小',zoomIn:'拡大',zoomReset:'表示を元に戻す',filter:'読みやすさ',filterNone:'無変換',filterAuto:'自動',redetect:'再認識',fullImage:'画像全体',skipImage:'この画像をスキップ',stopImport:'読み込みを終了',importProgress:'画像 {current} / {total}',processingFailed:'ページを処理できませんでした。もう一度お試しください。',addPage:'このページを追加',saveAsNewPage:'別ページとして保存',savePage:'変更を保存',pageUpdated:'ページを更新しました',preview:'プレビュー',rotate:'回転',cancel:'キャンセル',delete:'削除',undo:'元に戻す',processing:'処理しています',cameraDenied:'カメラを開始できませんでした。画像追加は利用できます。',cameraErrorTitle:'カメラを使用できません',retryCamera:'再試行',cameraPermissionDenied:'カメラの利用が許可されていません。Chromeのアドレスバー左側の設定からカメラを許可してください。',cameraBusy:'カメラが他のアプリで使用中か、端末から利用できません。',cameraMissing:'利用できるカメラが見つかりません。',cameraContextError:'このブラウザーでは現在の開き方でカメラAPIを利用できません。Chromeでは file:// でも利用できます。',imageShort:'画像',switchCameraShort:'カメラ',cameraOn:'カメラを開始しました',pageAdded:'ページを追加しました',pageDeleted:'ページを削除しました',allDeleted:'すべてのページを削除しました',deletePageTitle:'このページを削除しますか？',deletePageMessage:'削除後もしばらくは「元に戻す」で復元できます。',clearTitle:'すべてのページを削除しますか？',clearMessage:'作業中のページがすべて消えます。',fileUnsupported:'この画像はブラウザーで読み込めませんでした。',tooMany:'一度に追加できるのは30ページまでです。',buildingPdf:'PDFを作成しています',compressing:'提出条件に合わせて画質を調整中…',pdfReady:'PDFを作成しました',shareUnsupported:'このブラウザーではファイル共有に対応していません。保存してから共有してください。',shared:'共有画面を開きました',downloaded:'PDFを保存しました',checkPages:'ページが入っています',checkA4:'A4ページで生成',checkOriginal:'元の比率で生成',checkNoSizeLimit:'容量上限の指定なし',checkSizeOk:'容量上限以内',checkSizeWarn:'容量上限を超えています',checkReadable:'画像をPDFに埋め込み済み',page:'ページ',cameraUnavailable:'カメラなし',cameraActive:'カメラ使用中',autoFallback:'四隅を手動確認してください',sizeTargetFailed:'上限まで圧縮しましたが、指定容量に収まりませんでした。',workingLost:'再読み込みすると作業中ページは消えます。'},
-  en:{helpBatch:'For several images, choose “Add all with this filter” in Result. Each image gets its own corner check. The batch pauses on uncertain pages.',pageMoved:'Moved to position {page}.',customLimit:'Custom',limitAmountLabel:'Size limit amount',limitUnitLabel:'Size limit unit',limitDecimal:'1 KB = 1,000 B; 1 MB = 1,000,000 B',limitInvalid:'Enter a limit of at least 1 byte. Use a dot for decimals.',limitOver:'Above size limit',limitWithin:'Within size limit',pdfFailed:'Could not create the PDF. Try again.',batchAdd:'Add all with this filter',batchReview:'Batch paused. Check this page’s corners.',batchProcessing:'Adding images',batchStopped:'Import stopped. Added pages were kept.',batchUnreadable:'Skipped an image that could not be added:',dropImages:'Drop document images here',dropImagesHelp:'Add several pages at once.',cornerKeyHint:'Move a corner by 1 px with the arrow keys or 10 px with Shift and an arrow key.',cornerTL:'Top left corner',cornerTR:'Top right corner',cornerBR:'Bottom right corner',cornerBL:'Bottom left corner',appName:'Submission PDF Scanner',brandMeta:'Perspective correction · Page order · File size',help:'How to use & notes',close:'Close',introText:'Scan documents or choose photos to make a single PDF.',localOnly:'Fully local processing',cameraReadyTitle:'Scan paper with your camera',cameraReadyText:'You can also import existing images if camera access is unavailable.',cameraOffTitle:'Camera is off',cameraOffText:'Scan documents or choose photos to make a single PDF.',turnCameraOff:'Turn camera off',turnCameraOn:'Turn camera on',cameraOff:'Camera stopped',detectWaiting:'Looking for a document',detectFound:'Document detected',detectSteady:'Hold still',autoArmed:'Auto capture ON',torch:'Torch',switchCamera:'Switch camera',capture:'Capture',importImages:'Add images',chooseFromFiles:'Choose from files',scanOptions:'Capture assist',autoDesc:'Automatically capture after the document stays still.',autoCapture:'Auto capture',zoom:'Zoom',zoomOptical:'Camera zoom',zoomDigital:'Digital zoom',goodScanTitle:'Tips for a clean scan',goodScanText:'Keep all four edges visible, avoid shadows, and shoot from above. You can fix the corners on the next screen.',existingImages:'Use existing photos',existingImagesText:'You can choose several images at once.',startCamera:'Start camera',stopCamera:'Stop camera',pages:'Pages',pagesDesc:'Drag pages to reorder them.',clearAll:'Delete all',noPages:'No pages yet',noPagesText:'Capture a page or add existing images to begin.',submissionPdf:'Submission PDF',submissionPdfDesc:'Set paper, color, and file-size requirements for the destination.',submissionConditions:'Submission requirements',sizeLimitPrefix:'Limit',quickPreset:'Submission presets',presetStandard:'Reset',presetBw:'B&W',paperSize:'Paper',originalRatio:'Original ratio',pdfColor:'PDF color',keepPageFilter:'Per-page setting',color:'Color',grayscale:'Grayscale',blackWhite:'B&W',maxSize:'Max size',noLimit:'No limit',filename:'Output filename',filenameHelp:'The .pdf extension is added automatically.',navScan:'Scan',navPages:'Pages',navPdf:'PDF',readyCheck:'Pre-submit check',openPdf:'Open PDF to review',downloadPdf:'Save PDF',sharePdf:'Share',currentSettings:'Current settings',currentSettingsDesc:'When a size limit is set, image quality and resolution are reduced only as much as needed.',pagesLabel:'Pages',generatePdf:'Create PDF',helpStep3Phone:'Drag the grip at the top right of each page to reorder it. Use the eye icon to edit the page again.',buildInfo:'About this app',appVersion:'Version',appLicense:'App license',builtAt:'Built at',licenseTextTitle:'Full license text',thirdParty:'No third-party libraries are bundled.',helpTitle:'How to use & notes',helpHowTitle:'How to scan',helpStep1:'Choose Start camera to take a photo or Add images to use existing photos. Use the power button at the top to stop the camera.',helpStep2:'In Adjust corners, drag each handle to a corner of the paper. Check the color and text in Result, then add the page.',helpStep3:'Drag pages to reorder them. Use the eye icon to edit a page again.',helpStep4:'Choose the paper, color and size limit. Use Custom if the limit you need is not listed. Create the PDF, check the file size and preview it before saving.',helpPrivacyTitle:'Privacy',helpPrivacyText:'Images and PDFs stay on your device. Reloading or closing this tab discards your work.',helpLimitTitle:'Notes',helpLimit1:'The camera needs browser permission. Importing images does not.',helpLimit2:'Shadows and reflections can affect edge detection. Zoom in to check the corners.',helpLimit3:'A size limit can blur small text. Choose Open PDF to review and check the text before submitting.',helpLimit4:'Pages are saved as images. You cannot search or copy the text.',adjustPage:'Correct page',previewPage:'Preview page',finishPreview:'Result',cornerAdjust:'Adjust corners',cornerTitle:'Check the four corners',cornerText:'Move the round handles until the green outline matches the paper. Zoom in for precise adjustment.',autoDetected:'Corners detected automatically',manualFallback:'You can always adjust them manually.',cornerRange:'Correction area',cornerRangeText:'Detect the page again or reset the correction area to the full image.',zoomOut:'Zoom out',zoomIn:'Zoom in',zoomReset:'Reset view',filter:'Readability',filterNone:'No enhancement',filterAuto:'Auto',redetect:'Detect again',fullImage:'Full image',skipImage:'Skip image',stopImport:'Stop import',importProgress:'Image {current} / {total}',processingFailed:'Could not process this page. Please try again.',addPage:'Add this page',saveAsNewPage:'Save as new page',savePage:'Save changes',pageUpdated:'Page updated',preview:'Preview',rotate:'Rotate',cancel:'Cancel',delete:'Delete',undo:'Undo',processing:'Processing',cameraDenied:'Could not start the camera. Image import is still available.',cameraErrorTitle:'Camera unavailable',retryCamera:'Retry',cameraPermissionDenied:'Camera permission is blocked. Allow camera access from Chrome site settings and try again.',cameraBusy:'The camera is busy in another app or unavailable to the browser.',cameraMissing:'No usable camera was found.',cameraContextError:'This browser cannot use the camera API from the current context. Chrome can use it from file:// URLs.',imageShort:'Image',switchCameraShort:'Camera',cameraOn:'Camera started',pageAdded:'Page added',pageDeleted:'Page deleted',allDeleted:'All pages deleted',deletePageTitle:'Delete this page?',deletePageMessage:'You can restore it briefly with Undo.',clearTitle:'Delete all pages?',clearMessage:'All working pages will be removed.',fileUnsupported:'This image could not be decoded by the browser.',tooMany:'Up to 30 pages can be added at once.',buildingPdf:'Creating PDF',compressing:'Adjusting quality to match the size requirement…',pdfReady:'PDF created',shareUnsupported:'File sharing is not supported by this browser. Save the PDF and share it from your device.',shared:'Opened the share sheet',downloaded:'PDF saved',checkPages:'Pages included',checkA4:'Generated on A4 pages',checkOriginal:'Generated at original ratio',checkNoSizeLimit:'No size limit set',checkSizeOk:'Within size limit',checkSizeWarn:'Above size limit',checkReadable:'Images embedded in PDF',page:'Page',cameraUnavailable:'No camera',cameraActive:'Camera active',autoFallback:'Please check corners manually',sizeTargetFailed:'Compression reached the minimum practical quality but the PDF is still above the selected limit.',workingLost:'Reloading clears the current working pages.'}
+  ja:{helpBatch:'複数の画像は「仕上がり」で「この色設定でまとめて追加」を選べます。四隅は画像ごとに検出し、判断しづらい画像では止まります。',pageMoved:'{page}番目に移動しました。',customLimit:'任意指定',limitAmountLabel:'容量の数値',limitUnitLabel:'容量の単位',limitDecimal:'1 KB = 1,000 B、1 MB = 1,000,000 B',limitInvalid:'1バイト以上の容量を入力してください。小数点は「.」を使います。',limitOver:'容量上限を超えています',limitWithin:'容量上限内',pdfFailed:'PDFを作成できませんでした。もう一度お試しください。',batchAdd:'この色設定でまとめて追加',batchReview:'四隅を確認してください。まとめて追加を一時停止しました。',batchProcessing:'画像をまとめて追加しています',batchStopped:'追加済みのページを残して終了しました。',batchUnreadable:'まとめて追加できない画像をスキップしました：',dropImages:'書類の画像をドロップ',dropImagesHelp:'複数の画像をまとめて選べます。',cornerKeyHint:'矢印キーで1 px、Shift＋矢印キーで10 px動かせます。',cornerTL:'左上の角',cornerTR:'右上の角',cornerBR:'右下の角',cornerBL:'左下の角',appName:'提出PDFスキャナー',brandMeta:'四隅の補正・並べ替え・容量調整',help:'使い方と注意事項',close:'閉じる',introText:'書類を撮影するか、画像を選んでPDFにまとめます。',localOnly:'完全ローカル処理',cameraReadyTitle:'カメラで紙をスキャン',cameraReadyText:'カメラが使えない場合も、既存画像から追加できます。',cameraOffTitle:'カメラはオフです',cameraOffText:'書類を撮影するか、画像を選んでPDFにまとめます。',turnCameraOff:'カメラをオフ',turnCameraOn:'カメラをオン',cameraOff:'カメラを停止しました',detectWaiting:'書類を探しています',detectFound:'書類を認識',detectSteady:'そのまま動かさずに',autoArmed:'自動撮影 ON',torch:'ライト',switchCamera:'カメラ切替',capture:'撮影',importImages:'画像を追加',chooseFromFiles:'ファイルから選択',scanOptions:'撮影アシスト',autoDesc:'書類が止まったら自動で撮影できます。',autoCapture:'自動撮影',zoom:'ズーム',zoomOptical:'カメラズーム',zoomDigital:'デジタルズーム',goodScanTitle:'きれいに撮るコツ',goodScanText:'紙の四辺が見えるように、影を避けて真上から。自動認識が外れても次の画面で直せます。',existingImages:'すでに撮った画像から',existingImagesText:'複数の画像をまとめて選べます。',startCamera:'カメラを開始',pages:'ページ',pagesDesc:'ページをドラッグして並べ替えます。',clearAll:'すべて削除',noPages:'まだページがありません',noPagesText:'撮影または画像追加から始めてください。',submissionPdf:'提出用PDF',submissionPdfDesc:'提出先の条件に合わせて、紙サイズ・色・容量をまとめて調整します。',submissionConditions:'提出条件',sizeLimitPreset:'上限 {size}（プリセット）',quickPreset:'提出条件プリセット',presetStandard:'標準に戻す',presetBw:'白黒',paperSize:'用紙',originalRatio:'元の比率',pdfColor:'PDFの色',keepPageFilter:'各ページ設定',color:'カラー',grayscale:'グレー',blackWhite:'白黒',maxSize:'容量上限',noLimit:'指定なし',filename:'出力ファイル名',filenameHelp:'.pdf は自動で付きます。',navScan:'スキャン',navPages:'ページ',navPdf:'PDF',readyCheck:'提出前チェック',openPdf:'PDFを開いて確認',downloadPdf:'PDFを保存',sharePdf:'共有',currentSettings:'現在の設定',currentSettingsDesc:'容量上限がある場合は、読める範囲で画質と解像度を自動調整します。',pagesLabel:'ページ数',generatePdf:'PDFを作成',helpStep3Phone:'ページ右上のつまみをドラッグして並べ替えます。目のアイコンから補正をやり直せます。',buildInfo:'アプリ情報',appVersion:'バージョン',appLicense:'本体ライセンス',builtAt:'生成日時',licenseTextTitle:'ライセンス全文',thirdParty:'外部ライブラリは使用していません。',helpTitle:'使い方と注意事項',helpHowTitle:'基本の使い方',helpStep1:'「カメラを開始」を押し、書類全体が画面に収まるように撮影します。保存済みの写真は「画像を追加」で選びます。',helpStep2:'「四隅補正」で丸い印を紙の角に合わせ、「仕上がり」で色や文字を確認してページを追加します。',helpStep3:'ページをドラッグして並べ替えます。目のアイコンから補正をやり直せます。',helpStep4:'用紙、色、容量上限を選びます。希望の上限が選択肢になければ「任意指定」を使います。PDFを作成し、実際の容量と仕上がりを確認して保存します。',helpPrivacyTitle:'プライバシー',helpPrivacyText:'画像やPDFはサーバーに送信しません。電源ボタンを押すか、タブが非表示になるとカメラが止まります。「カメラを開始」で再開できます。再読み込みしたりタブを閉じたりすると作業内容は消えます。',helpLimitTitle:'注意事項',helpLimit1:'カメラにはブラウザーの許可が必要です。画像の読み込みには不要です。',helpLimit2:'影や反射で紙の端を誤認することがあります。四隅を拡大して確認してください。',helpLimit3:'提出先が1 MBを1,000,000バイトと指定している場合は「任意指定」を使います。容量を抑えると小さな文字がぼやけることがあります。「PDFを開いて確認」で文字を拡大してみてください。',helpLimit4:'各ページは画像です。文字の検索やコピーはできません。',adjustPage:'ページを補正',previewPage:'ページを確認',finishPreview:'仕上がり',cornerAdjust:'四隅補正',cornerTitle:'四隅を確認',cornerText:'緑の枠が紙の端に合うように丸を動かしてください。拡大して細かく合わせられます。',autoDetected:'自動認識しました',manualFallback:'合わない場合は四隅を調整できます。',cornerRange:'補正範囲',cornerRangeText:'認識をやり直すか、画像全体を使う範囲に戻せます。',zoomOut:'縮小',zoomIn:'拡大',zoomReset:'表示を元に戻す',filter:'読みやすさ',filterNone:'無変換',filterAuto:'自動',redetect:'再認識',fullImage:'画像全体',skipImage:'この画像をスキップ',stopImport:'読み込みを終了',importProgress:'画像 {current} / {total}',processingFailed:'ページを処理できませんでした。もう一度お試しください。',addPage:'このページを追加',saveAsNewPage:'別ページとして保存',savePage:'変更を保存',pageUpdated:'ページを更新しました',preview:'プレビュー',rotate:'回転',cancel:'キャンセル',delete:'削除',undo:'元に戻す',processing:'処理しています',cameraDenied:'カメラを開始できませんでした。画像追加は利用できます。',cameraErrorTitle:'カメラを使用できません',retryCamera:'再試行',cameraPermissionDenied:'カメラの利用が許可されていません。Chromeのアドレスバー左側の設定からカメラを許可してください。',cameraBusy:'カメラが他のアプリで使用中か、端末から利用できません。',cameraMissing:'利用できるカメラが見つかりません。',cameraContextError:'このブラウザーでは現在の開き方でカメラAPIを利用できません。Chromeでは file:// でも利用できます。',imageShort:'画像',switchCameraShort:'カメラ',cameraOn:'カメラを開始しました',pageAdded:'ページを追加しました',pageDeleted:'ページを削除しました',allDeleted:'すべてのページを削除しました',deletePageTitle:'このページを削除しますか？',deletePageMessage:'削除後もしばらくは「元に戻す」で復元できます。',clearTitle:'すべてのページを削除しますか？',clearMessage:'作業中のページがすべて消えます。',fileUnsupported:'この画像はブラウザーで読み込めませんでした。',tooMany:'一度に追加できるのは30ページまでです。',buildingPdf:'PDFを作成しています',compressing:'提出条件に合わせて画質を調整中…',pdfReady:'PDFを作成しました',shareUnsupported:'このブラウザーではファイル共有に対応していません。保存してから共有してください。',shared:'共有画面を開きました',downloaded:'PDFを保存しました',checkPages:'ページが入っています',checkA4:'A4ページで生成',checkOriginal:'元の比率で生成',checkNoSizeLimit:'容量上限の指定なし',checkSizeOk:'容量上限以内',checkSizeWarn:'容量上限を超えています',checkReadable:'画像をPDFに埋め込み済み',page:'ページ',cameraUnavailable:'カメラなし',cameraActive:'カメラ使用中',autoFallback:'四隅を手動確認してください',sizeTargetFailed:'上限まで圧縮しましたが、指定容量に収まりませんでした。',workingLost:'再読み込みすると作業中ページは消えます。'},
+  en:{helpBatch:'For several images, choose “Add all with this filter” in Result. Each image gets its own corner check. The batch pauses on uncertain pages.',pageMoved:'Moved to position {page}.',customLimit:'Custom',limitAmountLabel:'Size limit amount',limitUnitLabel:'Size limit unit',limitDecimal:'1 KB = 1,000 B; 1 MB = 1,000,000 B',limitInvalid:'Enter a limit of at least 1 byte. Use a dot for decimals.',limitOver:'Above size limit',limitWithin:'Within size limit',pdfFailed:'Could not create the PDF. Try again.',batchAdd:'Add all with this filter',batchReview:'Batch paused. Check this page’s corners.',batchProcessing:'Adding images',batchStopped:'Import stopped. Added pages were kept.',batchUnreadable:'Skipped an image that could not be added:',dropImages:'Drop document images here',dropImagesHelp:'Add several pages at once.',cornerKeyHint:'Move a corner by 1 px with the arrow keys or 10 px with Shift and an arrow key.',cornerTL:'Top left corner',cornerTR:'Top right corner',cornerBR:'Bottom right corner',cornerBL:'Bottom left corner',appName:'Submission PDF Scanner',brandMeta:'Perspective correction · Page order · File size',help:'How to use & notes',close:'Close',introText:'Scan documents or choose photos to make a single PDF.',localOnly:'Fully local processing',cameraReadyTitle:'Scan paper with your camera',cameraReadyText:'You can also import existing images if camera access is unavailable.',cameraOffTitle:'Camera is off',cameraOffText:'Scan documents or choose photos to make a single PDF.',turnCameraOff:'Turn camera off',turnCameraOn:'Turn camera on',cameraOff:'Camera stopped',detectWaiting:'Looking for a document',detectFound:'Document detected',detectSteady:'Hold still',autoArmed:'Auto capture ON',torch:'Torch',switchCamera:'Switch camera',capture:'Capture',importImages:'Add images',chooseFromFiles:'Choose from files',scanOptions:'Capture assist',autoDesc:'Automatically capture after the document stays still.',autoCapture:'Auto capture',zoom:'Zoom',zoomOptical:'Camera zoom',zoomDigital:'Digital zoom',goodScanTitle:'Tips for a clean scan',goodScanText:'Keep all four edges visible, avoid shadows, and shoot from above. You can fix the corners on the next screen.',existingImages:'Use existing photos',existingImagesText:'You can choose several images at once.',startCamera:'Start camera',pages:'Pages',pagesDesc:'Drag pages to reorder them.',clearAll:'Delete all',noPages:'No pages yet',noPagesText:'Capture a page or add existing images to begin.',submissionPdf:'Submission PDF',submissionPdfDesc:'Set paper, color, and file-size requirements for the destination.',submissionConditions:'Submission requirements',sizeLimitPreset:'{size} preset',quickPreset:'Submission presets',presetStandard:'Reset',presetBw:'B&W',paperSize:'Paper',originalRatio:'Original ratio',pdfColor:'PDF color',keepPageFilter:'Per-page setting',color:'Color',grayscale:'Grayscale',blackWhite:'B&W',maxSize:'Max size',noLimit:'No limit',filename:'Output filename',filenameHelp:'The .pdf extension is added automatically.',navScan:'Scan',navPages:'Pages',navPdf:'PDF',readyCheck:'Pre-submit check',openPdf:'Open PDF to review',downloadPdf:'Save PDF',sharePdf:'Share',currentSettings:'Current settings',currentSettingsDesc:'When a size limit is set, image quality and resolution are reduced only as much as needed.',pagesLabel:'Pages',generatePdf:'Create PDF',helpStep3Phone:'Drag the grip at the top right of each page to reorder it. Use the eye icon to edit the page again.',buildInfo:'About this app',appVersion:'Version',appLicense:'App license',builtAt:'Built at',licenseTextTitle:'Full license text',thirdParty:'No third-party libraries are bundled.',helpTitle:'How to use & notes',helpHowTitle:'How to scan',helpStep1:'Choose Start camera and fit the whole document in the preview, or choose Add images to use existing photos.',helpStep2:'In Adjust corners, drag each handle to a corner of the paper. Check the color and text in Result, then add the page.',helpStep3:'Drag pages to reorder them. Use the eye icon to edit a page again.',helpStep4:'Choose the paper, color and size limit. Use Custom if the limit you need is not listed. Create the PDF, check the file size and preview it before saving.',helpPrivacyTitle:'Privacy',helpPrivacyText:'Images and PDFs stay on your device. The camera stops when you press the power button or hide this tab. Choose Start camera to resume. Reloading or closing the tab discards your work.',helpLimitTitle:'Notes',helpLimit1:'The camera needs browser permission. Importing images does not.',helpLimit2:'Shadows and reflections can affect edge detection. Zoom in to check the corners.',helpLimit3:'Use Custom if the recipient defines 1 MB as 1,000,000 bytes. A size limit can blur small text. Choose Open PDF to review and check the text before submitting.',helpLimit4:'Pages are saved as images. You cannot search or copy the text.',adjustPage:'Correct page',previewPage:'Preview page',finishPreview:'Result',cornerAdjust:'Adjust corners',cornerTitle:'Check the four corners',cornerText:'Move the round handles until the green outline matches the paper. Zoom in for precise adjustment.',autoDetected:'Corners detected automatically',manualFallback:'You can always adjust them manually.',cornerRange:'Correction area',cornerRangeText:'Detect the page again or reset the correction area to the full image.',zoomOut:'Zoom out',zoomIn:'Zoom in',zoomReset:'Reset view',filter:'Readability',filterNone:'No enhancement',filterAuto:'Auto',redetect:'Detect again',fullImage:'Full image',skipImage:'Skip image',stopImport:'Stop import',importProgress:'Image {current} / {total}',processingFailed:'Could not process this page. Please try again.',addPage:'Add this page',saveAsNewPage:'Save as new page',savePage:'Save changes',pageUpdated:'Page updated',preview:'Preview',rotate:'Rotate',cancel:'Cancel',delete:'Delete',undo:'Undo',processing:'Processing',cameraDenied:'Could not start the camera. Image import is still available.',cameraErrorTitle:'Camera unavailable',retryCamera:'Retry',cameraPermissionDenied:'Camera permission is blocked. Allow camera access from Chrome site settings and try again.',cameraBusy:'The camera is busy in another app or unavailable to the browser.',cameraMissing:'No usable camera was found.',cameraContextError:'This browser cannot use the camera API from the current context. Chrome can use it from file:// URLs.',imageShort:'Image',switchCameraShort:'Camera',cameraOn:'Camera started',pageAdded:'Page added',pageDeleted:'Page deleted',allDeleted:'All pages deleted',deletePageTitle:'Delete this page?',deletePageMessage:'You can restore it briefly with Undo.',clearTitle:'Delete all pages?',clearMessage:'All working pages will be removed.',fileUnsupported:'This image could not be decoded by the browser.',tooMany:'Up to 30 pages can be added at once.',buildingPdf:'Creating PDF',compressing:'Adjusting quality to match the size requirement…',pdfReady:'PDF created',shareUnsupported:'File sharing is not supported by this browser. Save the PDF and share it from your device.',shared:'Opened the share sheet',downloaded:'PDF saved',checkPages:'Pages included',checkA4:'Generated on A4 pages',checkOriginal:'Generated at original ratio',checkNoSizeLimit:'No size limit set',checkSizeOk:'Within size limit',checkSizeWarn:'Above size limit',checkReadable:'Images embedded in PDF',page:'Page',cameraUnavailable:'No camera',cameraActive:'Camera active',autoFallback:'Please check corners manually',sizeTargetFailed:'Compression reached the minimum practical quality but the PDF is still above the selected limit.',workingLost:'Reloading clears the current working pages.'}
 };
 const state={lang:'ja',pages:[],cameraError:null,stream:null,track:null,devices:[],deviceIndex:0,torch:false,autoCapture:false,autoTimer:null,lastAutoCorners:null,liveDetection:null,stableCount:0,editor:null,importQueue:null,lastDeleted:null,lastPdf:null,pdfRevision:0,exportRunning:false,drag:null,previewLoop:null,zoom:1,zoomMin:1,zoomMax:4,zoomMode:'digital',mobileView:'scanSection'};
 function t(k){return I18N[state.lang][k]||k}
@@ -667,9 +667,13 @@ function applyI18n(){document.documentElement.lang=state.lang;$$('[data-i18n]').
 function initialLanguage(){let saved=null;try{saved=localStorage.getItem('bk-scanner-lang')}catch{}if(saved==='ja'||saved==='en')return saved;return navigator.language?.toLowerCase().startsWith('ja')?'ja':'en'}
 state.lang=initialLanguage();
 function status(msg,ms=2600){const el=$('#statusLine');el.textContent=msg;el.classList.add('show');clearTimeout(status.timer);status.timer=setTimeout(()=>el.classList.remove('show'),ms)}
-function toast(msg,action=true){$('#toastText').textContent=msg;$('#toastAction').classList.toggle('hidden',!action);$('#toast').classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('#toast').classList.remove('show'),5000)}
 function busy(show,title='',detail=''){const el=$('#busy');el.classList.toggle('show',show);if(title)$('#busyTitle').textContent=title;$('#busyDetail').textContent=detail}
-function formatBytes(n){if(!Number.isFinite(n))return '—';if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(n<10240?1:0)+' KB';return (n/1048576).toFixed(n<10485760?2:1)+' MB'}
+function formatBytes(n){
+  if(!Number.isFinite(n))return '—';
+  if(n<1000)return n+' B';
+  if(n<1000000)return (n/1000).toFixed(n<10000?1:0)+' KB';
+  return (n/1000000).toFixed(n<10000000?2:1)+' MB';
+}
 function uid(){return crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2)}
 function normalizeFilename(name){let s=(name||'').trim().replace(/[\\/:*?"<>|]/g,'_').replace(/[. ]+$/g,'');if(!s||s.toLowerCase()==='.pdf')s=state.lang==='ja'?'提出書類':'document';if(!s.toLowerCase().endsWith('.pdf'))s+='.pdf';return s}
 function defaultFilename(){const d=new Date(),z=n=>String(n).padStart(2,'0');return state.lang==='ja'?`提出書類_${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}.pdf`:`document_${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}.pdf`}
@@ -695,7 +699,6 @@ function syncCameraUi(){
     el.title=t(key);
   }
   const powerState=$('#desktopCameraPowerState');if(powerState)powerState.textContent=on?'OFF':'ON';
-  const sideLabel=$('#startCameraBtn span');if(sideLabel)sideLabel.textContent=t(on?'stopCamera':'startCamera');
   if(!on){
     $('#cameraEmptyTitle').textContent=t('cameraOffTitle');
     $('#cameraEmptyText').textContent=t('cameraOffText');
@@ -709,25 +712,42 @@ function cameraConstraints(deviceId=''){
   if(deviceId)video.deviceId={exact:deviceId};else video.facingMode={ideal:'environment'};
   return{audio:false,video};
 }
-async function attachCameraStream(stream){
-  state.stream=stream;state.track=stream.getVideoTracks()[0]||null;
-  const v=$('#video');v.srcObject=stream;await v.play();
-  $('#cameraEmpty').classList.add('hidden');$('#cameraError').classList.remove('show');$('#shutterBtn').disabled=false;
-  await refreshCameraCapabilities();startPreviewLoop();syncCameraUi();
-}
+// A permission prompt can outlive the page's visibility or a later camera start.
+let cameraRequest=null;
 async function startCamera(deviceId=''){
-  if(state.stream)return;
+  if(state.stream||cameraRequest||document.hidden)return;
+  state.cameraError=null;
   $('#cameraError').classList.remove('show');
   if(!navigator.mediaDevices?.getUserMedia){showCameraError(new DOMException('getUserMedia unavailable','NotSupportedError'));syncCameraUi();return}
+  const request={};
+  cameraRequest=request;
   try{
     let stream;
     try{stream=await navigator.mediaDevices.getUserMedia(cameraConstraints(deviceId))}
     catch(err){
+      if(cameraRequest!==request||document.hidden)return;
       if(deviceId||err?.name!=='OverconstrainedError')throw err;
       stream=await navigator.mediaDevices.getUserMedia({audio:false,video:true});
     }
-    await attachCameraStream(stream);status(t('cameraOn'));
-  }catch(err){showCameraError(err);stopCamera(true,false)}
+    if(cameraRequest!==request||document.hidden){
+      stream.getTracks().forEach(track=>track.stop());
+      return;
+    }
+    state.stream=stream;state.track=stream.getVideoTracks()[0]||null;
+    state.track?.addEventListener?.('ended',()=>{if(state.stream===stream)stopCamera()});
+    const video=$('#video');
+    video.srcObject=stream;
+    await video.play();
+    if(cameraRequest!==request)return;
+    await refreshCameraCapabilities(stream);
+    if(cameraRequest!==request)return;
+    $('#cameraEmpty').classList.add('hidden');$('#shutterBtn').disabled=false;
+    startPreviewLoop();syncCameraUi();status(t('cameraOn'));
+  }catch(err){
+    if(cameraRequest===request){showCameraError(err);stopCamera(true)}
+  }finally{
+    if(cameraRequest===request)cameraRequest=null;
+  }
 }
 function resetZoomUi(){
   state.zoom=1;state.zoomMin=1;state.zoomMax=4;state.zoomMode='digital';
@@ -736,12 +756,15 @@ function resetZoomUi(){
   $('#zoomValue').textContent='1.0×';$('#mobileZoomValue').textContent='1.0×';
 }
 function stopCamera(preserveError=false,announce=false){
-  if(state.previewLoop)cancelAnimationFrame(state.previewLoop);state.previewLoop=null;state.liveDetection=null;resetAutoCaptureTracking();
+  cameraRequest=null;
+  if(state.previewLoop!==null)cancelAnimationFrame(state.previewLoop);
+  state.previewLoop=null;
+  cameraPointers.clear();cameraGestureStart=null;cameraPinchStart=null;
   state.stream?.getTracks().forEach(x=>x.stop());state.stream=null;state.track=null;state.torch=false;
   $('#video').srcObject=null;$('#cameraEmpty').classList.remove('hidden');if(!preserveError)$('#cameraError').classList.remove('show');
   $('#shutterBtn').disabled=true;$('#torchBtn').disabled=true;$('#torchBtn').classList.remove('active');$('#switchCameraBtn').disabled=true;
-  $('#zoomWrap').classList.remove('visible');$('#mobileZoomBar').classList.remove('visible');resetZoomUi();clearGuide();
-  $('#detectLabel').textContent=t('detectWaiting');$('#detectChip').classList.remove('good');syncCameraUi();
+  $('#zoomWrap').classList.remove('visible');$('#mobileZoomBar').classList.remove('visible');resetZoomUi();
+  resetLiveDetection();syncCameraUi();
   if(announce)status(t('cameraOff'));
 }
 function updateZoomUi(){
@@ -752,9 +775,12 @@ function updateZoomUi(){
   const label=state.zoom.toFixed(1)+'×';$('#zoomValue').textContent=label;$('#mobileZoomValue').textContent=label;
   $('#mobileZoomBar').classList.toggle('visible',!!state.stream&&state.zoomMax>state.zoomMin);
 }
-async function refreshCameraCapabilities(){
+async function refreshCameraCapabilities(stream){
+  let devices=[];
+  try{devices=await navigator.mediaDevices.enumerateDevices()}catch(e){console.warn(e)}
+  if(state.stream!==stream)return;
   try{
-    state.devices=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');
+    state.devices=devices.filter(d=>d.kind==='videoinput');
     const currentId=state.track?.getSettings?.().deviceId||'';
     const currentIndex=state.devices.findIndex(d=>d.deviceId===currentId);if(currentIndex>=0)state.deviceIndex=currentIndex;
     $('#switchCameraBtn').disabled=state.devices.length<2;
@@ -775,28 +801,58 @@ async function switchCamera(){
   stopCamera(false,false);await startCamera(id);
 }
 async function toggleTorch(){
-  if(!state.track)return;
-  try{state.torch=!state.torch;await state.track.applyConstraints({advanced:[{torch:state.torch}]});$('#torchBtn').classList.toggle('active',state.torch)}
-  catch(e){state.torch=false;$('#torchBtn').classList.remove('active')}
+  const track=state.track;
+  if(!track)return;
+  state.torch=!state.torch;
+  try{await track.applyConstraints({advanced:[{torch:state.torch}]})}
+  catch(e){if(state.track===track)state.torch=false}
+  if(state.track===track)$('#torchBtn').classList.toggle('active',state.torch);
 }
 async function applyZoom(value){
   if(!state.stream)return;
-  state.liveDetection=null;
+  resetLiveDetection();
   let z=clamp(+value||1,state.zoomMin,state.zoomMax);
   if(state.zoomMode==='hardware'){
-    try{await state.track?.applyConstraints({advanced:[{zoom:z}]});$('#cameraShell').style.setProperty('--digital-zoom','1')}
-    catch(e){
-      console.warn('Native camera zoom failed; using digital zoom.',e);
-      state.zoomMode='digital';state.zoomMin=1;state.zoomMax=4;z=clamp(z,1,4);$('#cameraShell').style.setProperty('--digital-zoom',String(z));
+    const track=state.track;
+    try{
+      await track.applyConstraints({advanced:[{zoom:z}]});
+      if(state.track!==track)return;
     }
-  }else $('#cameraShell').style.setProperty('--digital-zoom',String(z));
+    catch(e){
+      if(state.track!==track)return;
+      console.warn('Native camera zoom failed; using digital zoom.',e);
+      state.zoomMode='digital';state.zoomMin=1;state.zoomMax=4;z=clamp(z,1,4);
+    }
+    resetLiveDetection();
+  }
+  $('#cameraShell').style.setProperty('--digital-zoom',state.zoomMode==='digital'?String(z):'1');
   state.zoom=z;updateZoomUi();
 }
 function resetCameraZoom(){applyZoom(clamp(1,state.zoomMin,state.zoomMax))}
 function videoSourceRect(video){
-  const z=state.zoomMode==='digital'?Math.max(1,state.zoom):1;
-  const sw=video.videoWidth||1,sh=video.videoHeight||1,cw=sw/z,ch=sh/z;
-  return{sx:(sw-cw)/2,sy:(sh-ch)/2,sw:cw,sh:ch};
+  // The guide covers the untransformed video box. Native zoom is already in the stream.
+  const {width,height}=$('#guideCanvas').getBoundingClientRect();
+  const w=video.videoWidth,h=video.videoHeight;
+  if(!width||!height||!w||!h)return null;
+  const zoom=state.zoomMode==='digital'?Math.max(1,state.zoom):1;
+  const cover=Math.max(width/w,height/h);
+  const sw=Math.min(w,width/cover)/zoom,sh=Math.min(h,height/cover)/zoom;
+  return {sx:(w-sw)/2,sy:(h-sh)/2,sw,sh};
+}
+function sameVideoRect(a,b){
+  return a&&b&&a.sx===b.sx&&a.sy===b.sy&&a.sw===b.sw&&a.sh===b.sh;
+}
+function readVideoFrame(maxLong=Infinity){
+  const video=$('#video');
+  if(!state.stream||!scanViewActive()||video.readyState<2)return null;
+  const rect=videoSourceRect(video);
+  if(!rect)return null;
+  const {sx,sy,sw,sh}=rect,scale=Math.min(1,maxLong/Math.max(sw,sh));
+  const canvas=document.createElement('canvas');
+  canvas.width=Math.max(1,Math.round(sw*scale));
+  canvas.height=Math.max(1,Math.round(sh*scale));
+  canvas.getContext('2d').drawImage(video,sx,sy,sw,sh,0,0,canvas.width,canvas.height);
+  return {canvas,rect};
 }
 $('#zoomRange').addEventListener('input',e=>applyZoom(e.target.value));
 $('#mobileZoomRange').addEventListener('input',e=>applyZoom(e.target.value));
@@ -820,7 +876,18 @@ function toggleCameraPower(){
   stopCamera(false,true);
   if(desktopControl)$('#desktopStartCameraBtn').focus({preventScroll:true});
 }
-function clearGuide(){const c=$('#guideCanvas'),ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height)}
+function resetLiveDetection(){
+  state.liveDetection=null;
+  resetAutoCaptureTracking();
+  const c=$('#guideCanvas');
+  c.getContext('2d').clearRect(0,0,c.width,c.height);
+  $('#detectLabel').textContent=t('detectWaiting');
+  $('#detectChip').classList.remove('good');
+}
+$('#video').addEventListener('resize',resetLiveDetection);
+if(typeof ResizeObserver!=='undefined'){
+  new ResizeObserver(resetLiveDetection).observe($('#guideCanvas'));
+}
 function scanViewActive(){
   return !document.hidden && (innerWidth>600 || state.mobileView==='scanSection');
 }
@@ -833,11 +900,20 @@ function resetAutoCaptureTracking(){
 }
 function startPreviewLoop(){let last=0;const tick=ts=>{if(!state.stream)return;state.previewLoop=requestAnimationFrame(tick);if(ts-last<650)return;last=ts;analyzeVideoFrame().catch(()=>{})};state.previewLoop=requestAnimationFrame(tick)}
 async function analyzeVideoFrame(){
-  if(!scanViewActive()||$('#editorDialog').open||$('#helpDialog').open||$('#confirmDialog').open)return;
-  const v=$('#video');if(v.readyState<2||!v.videoWidth)return;const r=videoSourceRect(v),temp=document.createElement('canvas'),max=360,s=Math.min(1,max/Math.max(r.sw,r.sh));temp.width=Math.max(1,Math.round(r.sw*s));temp.height=Math.max(1,Math.round(r.sh*s));temp.getContext('2d').drawImage(v,r.sx,r.sy,r.sw,r.sh,0,0,temp.width,temp.height);const det=detectDocument(temp);drawGuide(det.corners,temp.width,temp.height,det.confidence);if(det.confidence>.42){state.liveDetection={corners:det.corners.map(p=>({x:p.x/temp.width,y:p.y/temp.height})),confidence:det.confidence,at:performance.now()};$('#detectChip').classList.add('good');$('#detectLabel').textContent=state.autoCapture?t('detectSteady'):t('detectFound')}else{state.liveDetection=null;$('#detectChip').classList.remove('good');$('#detectLabel').textContent=t('detectWaiting')}
+  if($('#editorDialog').open||$('#helpDialog').open||$('#confirmDialog').open)return;
+  const frame=readVideoFrame(360);
+  if(!frame)return;
+  const {canvas,rect}=frame;
+  if(state.liveDetection&&!sameVideoRect(state.liveDetection.rect,rect))resetAutoCaptureTracking();
+  const det=detectDocument(canvas);
+  const corners=det.corners.map(p=>({x:p.x/canvas.width,y:p.y/canvas.height}));
+  drawGuide(corners,det.confidence);
+  const found=det.confidence>.42;
+  state.liveDetection=found?{rect,corners,confidence:det.confidence,at:performance.now()}:null;
+  $('#detectChip').classList.toggle('good',found);
+  $('#detectLabel').textContent=found?t(state.autoCapture?'detectSteady':'detectFound'):t('detectWaiting');
   if(!state.autoCapture||det.confidence<=.52){resetAutoCaptureTracking();return}
   if(state.autoTimer!==null)return;
-  const corners=state.liveDetection.corners;
   if(state.lastAutoCorners){
     const movement=corners.reduce((sum,p,i)=>sum+Math.hypot(p.x-state.lastAutoCorners[i].x,p.y-state.lastAutoCorners[i].y),0)/4;
     state.stableCount=movement<.018?state.stableCount+1:0;
@@ -847,13 +923,24 @@ async function analyzeVideoFrame(){
   $('#shutterBtn').classList.add('auto-ready');
   state.autoTimer=setTimeout(()=>{
     resetAutoCaptureTracking();
-    if(scanViewActive()&&state.autoCapture&&!$('#helpDialog').open&&!$('#confirmDialog').open)captureFrame();
+    if(state.autoCapture&&sameVideoRect(rect,videoSourceRect($('#video')))&&!$('#helpDialog').open&&!$('#confirmDialog').open)captureFrame();
   },220);
 }
-function drawGuide(corners,sw,sh,confidence){const c=$('#guideCanvas'),rect=c.getBoundingClientRect();c.width=Math.round(rect.width*devicePixelRatio);c.height=Math.round(rect.height*devicePixelRatio);const ctx=c.getContext('2d');ctx.scale(devicePixelRatio,devicePixelRatio);ctx.clearRect(0,0,rect.width,rect.height);if(confidence<.28)return;const scale=Math.max(rect.width/sw,rect.height/sh),ox=(rect.width-sw*scale)/2,oy=(rect.height-sh*scale)/2;ctx.beginPath();corners.forEach((p,i)=>{const x=ox+p.x*scale,y=oy+p.y*scale;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.closePath();ctx.strokeStyle=confidence>.5?'#72e6b7':'rgba(255,255,255,.82)';ctx.lineWidth=2;ctx.shadowColor='rgba(0,0,0,.4)';ctx.shadowBlur=5;ctx.stroke()}
+function drawGuide(corners,confidence){
+  const c=$('#guideCanvas'),{width,height}=c.getBoundingClientRect();
+  c.width=Math.round(width*devicePixelRatio);c.height=Math.round(height*devicePixelRatio);
+  if(confidence<.28)return;
+  const ctx=c.getContext('2d');
+  ctx.scale(devicePixelRatio,devicePixelRatio);
+  ctx.beginPath();
+  corners.forEach((p,i)=>{
+    const x=p.x*width,y=p.y*height;
+    if(i)ctx.lineTo(x,y);else ctx.moveTo(x,y);
+  });
+  ctx.closePath();ctx.strokeStyle=confidence>.5?'#72e6b7':'rgba(255,255,255,.82)';
+  ctx.lineWidth=2;ctx.shadowColor='rgba(0,0,0,.4)';ctx.shadowBlur=5;ctx.stroke();
+}
 
-function robustLine(points,xy='x'){if(points.length<8)return null;let arr=points.slice();for(let iter=0;iter<2;iter++){const n=arr.length,sx=arr.reduce((a,p)=>a+(xy==='x'?p.y:p.x),0),sy=arr.reduce((a,p)=>a+(xy==='x'?p.x:p.y),0);const sxx=arr.reduce((a,p)=>{const x=xy==='x'?p.y:p.x;return a+x*x},0),sxy=arr.reduce((a,p)=>{const x=xy==='x'?p.y:p.x,y=xy==='x'?p.x:p.y;return a+x*y},0);const den=n*sxx-sx*sx;if(Math.abs(den)<1e-6)return null;const a=(n*sxy-sx*sy)/den,b=(sy-a*sx)/n;const res=arr.map(p=>Math.abs((xy==='x'?p.x:p.y)-(a*(xy==='x'?p.y:p.x)+b))).sort((a,b)=>a-b),cut=res[Math.floor(res.length*.72)]||3;arr=arr.filter(p=>Math.abs((xy==='x'?p.x:p.y)-(a*(xy==='x'?p.y:p.x)+b))<=Math.max(2,cut));if(iter===1)return{a,b,count:arr.length}}
-return null}
 function lineIntersection(v,h){if(!v||!h)return null;const den=1-v.a*h.a;if(Math.abs(den)<1e-6)return null;const x=(v.a*h.b+v.b)/den,y=h.a*x+h.b;return{x,y}}
 function polygonArea(p){let a=0;for(let i=0;i<p.length;i++){const j=(i+1)%p.length;a+=p[i].x*p[j].y-p[j].x*p[i].y}return Math.abs(a)/2}
 function defaultCorners(w,h){return [{x:0,y:0},{x:w,y:0},{x:w,y:h},{x:0,y:h}]}
@@ -873,7 +960,15 @@ function detectDocument(canvas){const w=canvas.width,h=canvas.height,ctx=canvas.
 
 
 async function fileToBitmap(file){try{if('createImageBitmap'in window)return await createImageBitmap(file,{imageOrientation:'from-image'})}catch{}return await new Promise((resolve,reject)=>{const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{URL.revokeObjectURL(url);resolve(img)};img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('decode'))};img.src=url})}
-async function captureFrame(){if(state.editor||state.importQueue||state.exportRunning)return;const v=$('#video');if(!state.stream||v.readyState<2)return;const r=videoSourceRect(v),c=document.createElement('canvas');c.width=Math.max(1,Math.round(r.sw));c.height=Math.max(1,Math.round(r.sh));c.getContext('2d').drawImage(v,r.sx,r.sy,r.sw,r.sh,0,0,c.width,c.height);const live=state.liveDetection&&performance.now()-state.liveDetection.at<=1100?{corners:state.liveDetection.corners.map(p=>({...p})),confidence:state.liveDetection.confidence}:null;await openEditorFromSource(c,'camera',live)}
+async function captureFrame(){
+  if(state.editor||state.importQueue||state.exportRunning)return;
+  const frame=readVideoFrame();
+  if(!frame)return;
+  const live=state.liveDetection;
+  const useGuide=live&&sameVideoRect(live.rect,frame.rect)&&performance.now()-live.at<=1100;
+  resetAutoCaptureTracking();
+  await openEditorFromSource(frame.canvas,'camera',useGuide?live:null);
+}
 async function importFiles(files){
   if(state.importQueue||state.editor||state.exportRunning)return;
   const arr=[...files].slice(0,30);$('#fileInput').value='';if(!arr.length)return;
@@ -931,6 +1026,7 @@ async function importFiles(files){
     if(state.importQueue===queue){
       const hadStopFocus=document.activeElement===stop;
       state.importQueue=null;stop.classList.add('hidden');busy(false);
+      releaseWarpStorage();
       if(hadStopFocus||stopControlUsed)restorePageFocus();
     }
   }
@@ -939,6 +1035,7 @@ function stopBatchImport(){
   const queue=state.importQueue;
   if(!queue||queue.batchFilter===null||queue.cancelled||state.editor)return;
   queue.cancelled=true;state.importQueue=null;
+  releaseWarpStorage();
   $('#stopBatchBtn').classList.add('hidden');busy(false);
   restorePageFocus();
   status(t('batchStopped'));
@@ -957,7 +1054,7 @@ function detectSourceCorners(source){
 }
 function newPageEditor(source,label,detection,filter='auto',batchReview=false){
   const {corners,confidence}=detection;
-  return {source,sourceBlob:null,label,corners,originalCorners:corners.map(p=>({...p})),filter,confidence,batchReview,
+  return {source,sourceBlob:null,label,corners,filter,confidence,batchReview,
     mode:'add',pageId:null,rotation:0,view:confidence>.5&&!batchReview?'preview':'corners',editorZoom:1,editorPanX:0,editorPanY:0};
 }
 async function openEditorFromSource(source,label,detectionHint=null,options){
@@ -975,7 +1072,18 @@ async function openEditorFromSource(source,label,detectionHint=null,options){
   state.editor=newPageEditor(source,label,{corners,confidence});
   return await showEditor();
 }
-async function openEditorFromPage(page){if(state.exportRunning||state.importQueue)return;busy(true,t('processing'));try{let source;if(page.sourceBlob)source=await canvasFromBlob(page.sourceBlob);else{source=document.createElement('canvas');source.width=page.canvas.width;source.height=page.canvas.height;source.getContext('2d').drawImage(page.canvas,0,0)}const corners=page.corners?.map(p=>({...p}))||defaultCorners(source.width,source.height);state.editor={source,sourceBlob:page.sourceBlob||null,label:page.label||'',corners,originalCorners:corners.map(p=>({...p})),filter:page.filter||'none',confidence:page.confidence||.9,mode:'edit',pageId:page.id,rotation:page.rotation||0,view:'preview',editorZoom:1,editorPanX:0,editorPanY:0};busy(false);return await showEditor()}catch(e){console.warn(e);busy(false);status(t('fileUnsupported'))}}
+async function openEditorFromPage(page){
+  if(state.exportRunning||state.importQueue)return;
+  busy(true,t('processing'));
+  try{
+    const source=page.sourceBlob?await canvasFromBlob(page.sourceBlob):await withPageCanvas(page,copyCanvas);
+    const corners=page.corners?.map(p=>({...p}))||defaultCorners(source.width,source.height);
+    state.editor={source,sourceBlob:page.sourceBlob||null,label:page.label||'',corners,filter:page.filter||'none',
+      confidence:page.confidence||.9,mode:'edit',pageId:page.id,rotation:page.rotation||0,view:'preview',
+      editorZoom:1,editorPanX:0,editorPanY:0};
+    busy(false);return await showEditor();
+  }catch(e){console.warn(e);busy(false);status(t('fileUnsupported'))}
+}
 function showEditor(){const ed=state.editor;if(!ed)return Promise.resolve('cancel');syncEditorUi();return new Promise(resolve=>{state.editorResolve=resolve;$('#editorDialog').showModal();requestAnimationFrame(renderEditor)})}
 function syncEditorUi(){
   const ed=state.editor;if(!ed)return;
@@ -1006,7 +1114,10 @@ function syncEditorUi(){
   $$('.corner-handle').forEach(h=>h.classList.toggle('hidden',!corners));
   $('#editorZoomResetBtn').textContent=Math.round((ed.editorZoom||1)*100)+'%';
 }
-function editorOutput(ed,maxLong=1800){let out=warpPerspective(ed.source,ed.corners,maxLong);out=applyFilter(out,ed.filter);for(let i=0;i<(ed.rotation||0);i++)out=rotateCanvas(out);return out}
+function editorOutput(ed,maxLong=1800){
+  const out=applyFilter(warpPerspective(ed.source,ed.corners,maxLong),ed.filter);
+  return ed.rotation?rotateCanvas(out,ed.rotation):out;
+}
 function clampEditorPan(ed,stageW,stageH,canvasW,canvasH){
   const overflowX=Math.max(0,(canvasW-stageW)/2+18),overflowY=Math.max(0,(canvasH-stageH)/2+18);
   ed.editorPanX=clamp(ed.editorPanX||0,-overflowX,overflowX);ed.editorPanY=clamp(ed.editorPanY||0,-overflowY,overflowY);
@@ -1104,12 +1215,92 @@ function editorPointerUp(e){editorPointers.delete(e.pointerId);if(editorPointers
 function cornerDimensions(c){const top=Math.hypot(c[1].x-c[0].x,c[1].y-c[0].y),bottom=Math.hypot(c[2].x-c[3].x,c[2].y-c[3].y),left=Math.hypot(c[3].x-c[0].x,c[3].y-c[0].y),right=Math.hypot(c[2].x-c[1].x,c[2].y-c[1].y);return{w:(top+bottom)/2,h:(left+right)/2}}
 function solveLinear(A,b){const n=b.length;for(let i=0;i<n;i++){let m=i;for(let r=i+1;r<n;r++)if(Math.abs(A[r][i])>Math.abs(A[m][i]))m=r;[A[i],A[m]]=[A[m],A[i]];[b[i],b[m]]=[b[m],b[i]];const p=A[i][i];if(Math.abs(p)<1e-10)throw new Error('singular');for(let j=i;j<n;j++)A[i][j]/=p;b[i]/=p;for(let r=0;r<n;r++)if(r!==i){const f=A[r][i];for(let j=i;j<n;j++)A[r][j]-=f*A[i][j];b[r]-=f*b[i]}}return b}
 function homographyFromUnitToQuad(q,w,h){const pts=q.map(p=>({x:p.x/w,y:p.y/h})),uv=[[0,0],[1,0],[1,1],[0,1]],A=[],b=[];for(let i=0;i<4;i++){const u=uv[i][0],v=uv[i][1],x=pts[i].x,y=pts[i].y;A.push([u,v,1,0,0,0,-u*x,-v*x]);b.push(x);A.push([0,0,0,u,v,1,-u*y,-v*y]);b.push(y)}const h8=solveLinear(A,b);return[h8[0],h8[3],h8[6],h8[1],h8[4],h8[7],h8[2],h8[5],1]}
-function warpWebGL(source,corners,maxLong=2400){const dim=cornerDimensions(corners),scale=Math.min(1,maxLong/Math.max(dim.w,dim.h)),ow=Math.max(1,Math.round(dim.w*scale)),oh=Math.max(1,Math.round(dim.h*scale)),canvas=document.createElement('canvas');canvas.width=ow;canvas.height=oh;const gl=canvas.getContext('webgl',{preserveDrawingBuffer:true,alpha:false});if(!gl)return null;const vs='attribute vec2 a;varying vec2 v;void main(){v=(a+1.0)*0.5;gl_Position=vec4(a,0,1);}';const fs='precision mediump float;varying vec2 v;uniform sampler2D tex;uniform mat3 H;void main(){vec2 q=vec2(v.x,1.0-v.y);vec3 p=H*vec3(q,1.0);vec2 uv=p.xy/p.z;gl_FragColor=texture2D(tex,vec2(uv.x,1.0-uv.y));}';const sh=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s},prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,vs));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(prog);gl.useProgram(prog);const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);const loc=gl.getAttribLocation(prog,'a');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);const H=homographyFromUnitToQuad(corners,source.width,source.height);gl.uniformMatrix3fv(gl.getUniformLocation(prog,'H'),false,new Float32Array(H));gl.viewport(0,0,ow,oh);gl.drawArrays(gl.TRIANGLES,0,6);return canvas}
+function copyCanvas(source){
+  const out=document.createElement('canvas');
+  out.width=source.width;out.height=source.height;
+  out.getContext('2d',{willReadFrequently:true}).drawImage(source,0,0);
+  return out;
+}
+
+// This canvas is scratch space only. No saved page may own its drawing buffer.
+let warpGL,warpMatrix;
+function releaseWarpStorage(){
+  const gl=warpGL;
+  if(!gl||!warpMatrix||gl.isContextLost())return;
+  // Keep the program and context, but release the last full-sized image and texture.
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  gl.canvas.width=gl.canvas.height=1;
+}
+function setupWarpProgram(gl){
+  const program=gl.createProgram();
+  function attach(type,code){
+    const shader=gl.createShader(type);
+    gl.shaderSource(shader,code);
+    gl.compileShader(shader);
+    gl.attachShader(program,shader);
+    gl.deleteShader(shader);
+  }
+  attach(gl.VERTEX_SHADER,'attribute vec2 a;varying vec2 v;void main(){v=(a+1.0)*0.5;gl_Position=vec4(a,0,1);}');
+  attach(gl.FRAGMENT_SHADER,'precision mediump float;varying vec2 v;uniform sampler2D tex;uniform mat3 H;void main(){vec2 q=vec2(v.x,1.0-v.y);vec3 p=H*vec3(q,1.0);vec2 uv=p.xy/p.z;gl_FragColor=texture2D(tex,vec2(uv.x,1.0-uv.y));}');
+  gl.linkProgram(program);
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS)){
+    const error=gl.getProgramInfoLog(program);
+    gl.deleteProgram(program);
+    throw new Error(error);
+  }
+  gl.useProgram(program);
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);
+  const loc=gl.getAttribLocation(program,'a');
+  gl.enableVertexAttribArray(loc);
+  gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+  gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  return gl.getUniformLocation(program,'H');
+}
+function warpWebGL(source,corners,maxLong=2400){
+  if(warpGL===undefined){
+    const canvas=document.createElement('canvas');
+    warpGL=canvas.getContext('webgl',{alpha:false,antialias:false,depth:false});
+    if(warpGL){
+      canvas.addEventListener('webglcontextlost',event=>event.preventDefault());
+      canvas.addEventListener('webglcontextrestored',()=>{warpMatrix=null});
+    }
+  }
+  const gl=warpGL;
+  if(!gl||gl.isContextLost())return null;
+  if(!warpMatrix)warpMatrix=setupWarpProgram(gl);
+  const dim=cornerDimensions(corners),scale=Math.min(1,maxLong/Math.max(dim.w,dim.h));
+  const w=Math.max(1,Math.round(dim.w*scale)),h=Math.max(1,Math.round(dim.h*scale));
+  if(gl.canvas.width!==w)gl.canvas.width=w;
+  if(gl.canvas.height!==h)gl.canvas.height=h;
+  if(gl.drawingBufferWidth!==w||gl.drawingBufferHeight!==h)return null;
+  const matrix=homographyFromUnitToQuad(corners,source.width,source.height);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);
+  gl.uniformMatrix3fv(warpMatrix,false,new Float32Array(matrix));
+  gl.viewport(0,0,w,h);
+  gl.drawArrays(gl.TRIANGLES,0,6);
+  // Failed uploads can leave the previous page's texture bound.
+  if(gl.getError()!==gl.NO_ERROR||gl.isContextLost())return null;
+  return copyCanvas(gl.canvas);
+}
 function warpCanvas(source,corners,maxLong=1800){const dim=cornerDimensions(corners),scale=Math.min(1,maxLong/Math.max(dim.w,dim.h)),ow=Math.max(1,Math.round(dim.w*scale)),oh=Math.max(1,Math.round(dim.h*scale)),out=document.createElement('canvas');out.width=ow;out.height=oh;const srcCtx=source.getContext('2d',{willReadFrequently:true}),dstCtx=out.getContext('2d',{willReadFrequently:true}),src=srcCtx.getImageData(0,0,source.width,source.height),dst=dstCtx.createImageData(ow,oh),sd=src.data,dd=dst.data,H=homographyFromUnitToQuad(corners,source.width,source.height),sw=source.width,sh=source.height;for(let y=0;y<oh;y++){const v=(y+.5)/oh;for(let x=0;x<ow;x++){const u=(x+.5)/ow,den=H[2]*u+H[5]*v+H[8],sx=clamp(Math.floor(((H[0]*u+H[3]*v+H[6])/den)*sw),0,sw-1),sy=clamp(Math.floor(((H[1]*u+H[4]*v+H[7])/den)*sh),0,sh-1),si=(sy*sw+sx)*4,di=(y*ow+x)*4;dd[di]=sd[si];dd[di+1]=sd[si+1];dd[di+2]=sd[si+2];dd[di+3]=255}}dstCtx.putImageData(dst,0,0);return out}
-function warpPerspective(source,corners,maxLong=2400){try{return warpWebGL(source,corners,maxLong)||warpCanvas(source,corners,maxLong)}catch(e){console.warn('WebGL warp fallback',e);return warpCanvas(source,corners,maxLong)}}
-function applyFilter(canvas,filter){
-  if(filter==='none')return canvas;
-  const out=document.createElement('canvas');out.width=canvas.width;out.height=canvas.height;const ctx=out.getContext('2d',{willReadFrequently:true});ctx.drawImage(canvas,0,0);const img=ctx.getImageData(0,0,out.width,out.height),d=img.data;
+function warpPerspective(source,corners,maxLong=2400){
+  try{
+    const output=warpWebGL(source,corners,maxLong);
+    if(output)return output;
+  }catch(e){console.warn('WebGL warp fallback',e)}
+  return warpCanvas(source,corners,maxLong);
+}
+// Filters operate on the independent 2D output, never on a saved page.
+function applyFilter(out,filter){
+  if(filter==='none')return out;
+  const ctx=out.getContext('2d',{willReadFrequently:true});
+  const img=ctx.getImageData(0,0,out.width,out.height),d=img.data;
   if(filter==='color'){
     const hist=new Uint32Array(256);for(let i=0;i<d.length;i+=16){const y=Math.round(.299*d[i]+.587*d[i+1]+.114*d[i+2]);hist[y]++}const total=hist.reduce((a,b)=>a+b,0);let cum=0,p05=12,p96=244;for(let i=0;i<256;i++){cum+=hist[i];if(cum>=total*.05){p05=i;break}}cum=0;for(let i=0;i<256;i++){cum+=hist[i];if(cum>=total*.96){p96=i;break}}const gain=clamp(220/Math.max(100,p96-p05),.94,1.14),offset=clamp(17-p05*gain,-12,20);for(let i=0;i<d.length;i+=4){d[i]=clamp(d[i]*gain+offset,0,255);d[i+1]=clamp(d[i+1]*gain+offset,0,255);d[i+2]=clamp(d[i+2]*gain+offset,0,255)}
   }else if(filter==='auto'){
@@ -1142,14 +1333,49 @@ function restorePageFocus(pageId,action='preview'){
   const targets=[card?.querySelector(`[data-action="${action}"]`),$('#mobileNav button.active'),$('#importBtn'),$('#importRoundBtn')];
   for(const target of targets){if(!target?.isConnected||target.disabled||!target.getClientRects().length)continue;target.focus({preventScroll:true});if(document.activeElement===target)break}
 }
-function finishEditor(result,expected=state.editor){if(!expected||state.editor!==expected)return;if(result==='cancel'&&state.importQueue)state.importQueue.cancelled=true;const resolve=state.editorResolve;state.editorResolve=null;state.editor=null;$('#cornerLoupe').hidden=true;busy(false);if($('#editorDialog').open)$('#editorDialog').close();if(expected.mode==='edit')restorePageFocus(expected.pageId);if(resolve)resolve(result)}
+function finishEditor(result,expected=state.editor){
+  if(!expected||state.editor!==expected)return;
+  if(result==='cancel'&&state.importQueue)state.importQueue.cancelled=true;
+  const resolve=state.editorResolve;
+  state.editorResolve=null;state.editor=null;
+  $('#cornerLoupe').hidden=true;busy(false);
+  if($('#editorDialog').open)$('#editorDialog').close();
+  $('#cropCanvas').width=0;
+  if(!state.importQueue)releaseWarpStorage();
+  if(expected.mode==='edit')restorePageFocus(expected.pageId);
+  if(resolve)resolve(result);
+}
+// Bound the retained RGBA canvases (about 64 MiB), independent of page count.
+// Pending Undo still owns its pages. Keep additional corrected pixels losslessly.
+const maxPagePixels=16*1024*1024;
+function retainedPagePixels(){
+  const pixels=page=>page.canvas?page.canvas.width*page.canvas.height:0;
+  const undo=state.lastDeleted;
+  const deleted=undo?.all||(undo?.page?[undo.page]:[]);
+  return [...state.pages,...deleted].reduce((total,page)=>total+pixels(page),0);
+}
+async function storePageImage(canvas){
+  const {width,height}=canvas;
+  if(retainedPagePixels()+width*height<=maxPagePixels)return {canvas,png:null};
+  const blob=await canvasToBlob(canvas,'image/png');
+  canvas.width=0;
+  return {canvas:null,png:{width,height,blob}};
+}
+async function withPageCanvas(page,operation){
+  if(page.canvas)return operation(page.canvas);
+  const canvas=await canvasFromBlob(page.png.blob);
+  try{return await operation(canvas)}
+  finally{canvas.width=0}
+}
 async function encodePageSnapshot(snapshot,isCurrent){
   if(!isCurrent())return null;
   const filtered=editorOutput(snapshot,2600),thumb=await canvasToDataURLThumb(filtered);
   if(!isCurrent())return null;
   const sourceBlob=snapshot.sourceBlob||await canvasToBlob(snapshot.source,'image/jpeg',.94);
   if(!isCurrent())return null;
-  return {canvas:filtered,filter:snapshot.filter,rotation:snapshot.rotation||0,thumb,label:snapshot.label||'',
+  const image=await storePageImage(filtered);
+  if(!isCurrent())return null;
+  return {...image,filter:snapshot.filter,rotation:snapshot.rotation||0,thumb,label:snapshot.label||'',
     sourceBlob,corners:snapshot.corners,confidence:snapshot.confidence};
 }
 async function saveEditorPage(asNew=false,batch=false){
@@ -1183,9 +1409,73 @@ function invalidatePdf(){
   state.lastPdf=null;
   $('#resultCard').classList.add('hidden');
 }
-function renderPages(){cancelPageDrag();const g=$('#pageGrid');g.innerHTML='';state.pages.forEach((p,i)=>{const card=document.createElement('article');card.className='page-card';card.dataset.id=p.id;card.tabIndex=0;card.setAttribute('aria-label',`${t('page')} ${i+1}`);card.innerHTML=`<div class="page-thumb"><img src="${p.thumb}" alt="${t('page')} ${i+1}" draggable="false"><span class="page-number">${i+1}</span><span class="drag-hint">${icons.grip}</span></div><div class="page-meta"><span>${p.canvas.width}×${p.canvas.height}</span><div class="page-actions"><button class="mini-icon" type="button" data-action="preview" aria-label="${t('preview')}">${icons.eye}</button><button class="mini-icon" type="button" data-action="rotate" aria-label="${t('rotate')}">${icons.rotate}</button><button class="mini-icon danger" type="button" data-action="delete" aria-label="${t('delete')}">${icons.trash}</button></div></div>`;g.appendChild(card);bindPageDrag(card)});const has=state.pages.length>0;g.classList.toggle('hidden',!has);$('#pagesEmpty').classList.toggle('hidden',has);$('#clearAllBtn').classList.toggle('hidden',!has);$('#pageCount').textContent=state.pages.length;$('#summaryPages').textContent=state.pages.length;const mobileCount=$('#mobileNavPagesCount');mobileCount.textContent=state.pages.length;mobileCount.classList.toggle('hidden',!has);renderPdfThumbnails();renderSummary()}
-$('#pageGrid').addEventListener('click',async e=>{const btn=e.target.closest('[data-action]');if(!btn)return;const card=btn.closest('.page-card'),idx=state.pages.findIndex(p=>p.id===card.dataset.id);if(idx<0)return;if(btn.dataset.action==='preview'){await openEditorFromPage(state.pages[idx])}else if(btn.dataset.action==='rotate'){const p=state.pages[idx];p.canvas=rotateCanvas(p.canvas);p.rotation=((p.rotation||0)+1)%4;p.thumb=await canvasToDataURLThumb(p.canvas);renderPages();invalidatePdf();restorePageFocus(p.id,'rotate')}else if(btn.dataset.action==='delete'){if(await confirmUI.ask(t('deletePageTitle'),t('deletePageMessage'))){const [page]=state.pages.splice(idx,1);state.lastDeleted={page,index:idx};renderPages();toast(t('pageDeleted'),true);invalidatePdf();restorePageFocus(state.pages[Math.min(idx,state.pages.length-1)]?.id)}}});
-$('#toastAction').addEventListener('click',()=>{if(!state.lastDeleted)return;const {page,index,all}=state.lastDeleted;if(all)state.pages.unshift(...all);else if(page)state.pages.splice(Math.min(index,state.pages.length),0,page);state.lastDeleted=null;$('#toast').classList.remove('show');renderPages();invalidatePdf();restorePageFocus((all?.[0]||page)?.id)});
+function renderPages(){
+  cancelPageDrag();
+  const grid=$('#pageGrid');
+  grid.innerHTML='';
+  state.pages.forEach((p,i)=>{
+    const {width,height}=p.canvas||p.png;
+    const card=document.createElement('article');
+    card.className='page-card';card.dataset.id=p.id;card.tabIndex=0;
+    card.setAttribute('aria-label',`${t('page')} ${i+1}`);
+    card.innerHTML=`<div class="page-thumb"><img src="${p.thumb}" alt="${t('page')} ${i+1}" draggable="false"><span class="page-number">${i+1}</span><span class="drag-hint">${icons.grip}</span></div><div class="page-meta"><span>${width}×${height}</span><div class="page-actions"><button class="mini-icon" type="button" data-action="preview" aria-label="${t('preview')}">${icons.eye}</button><button class="mini-icon" type="button" data-action="rotate" aria-label="${t('rotate')}">${icons.rotate}</button><button class="mini-icon danger" type="button" data-action="delete" aria-label="${t('delete')}">${icons.trash}</button></div></div>`;
+    grid.appendChild(card);bindPageDrag(card);
+  });
+  const count=state.pages.length;
+  grid.classList.toggle('hidden',!count);
+  $('#pagesEmpty').classList.toggle('hidden',!!count);
+  $('#clearAllBtn').classList.toggle('hidden',!count);
+  $('#pageCount').textContent=count;
+  const mobileCount=$('#mobileNavPagesCount');
+  mobileCount.textContent=count;mobileCount.classList.toggle('hidden',!count);
+  renderPdfThumbnails();renderSummary();
+}
+async function rotatePage(page){
+  const previous=page.canvas||page.png;
+  busy(true,t('processing'));
+  try{
+    const rotated=await withPageCanvas(page,source=>rotateCanvas(source));
+    const thumb=await canvasToDataURLThumb(rotated);
+    // A rotation keeps the pixel count unchanged for an already resident page.
+    const image=page.canvas?{canvas:rotated}:await storePageImage(rotated);
+    if(!state.pages.includes(page)||(page.canvas||page.png)!==previous)return;
+    Object.assign(page,image,{thumb,rotation:((page.rotation||0)+1)%4});
+    renderPages();invalidatePdf();restorePageFocus(page.id,'rotate');
+  }catch(e){console.warn(e);status(t('processingFailed'))}
+  finally{busy(false)}
+}
+$('#pageGrid').addEventListener('click',async e=>{
+  const btn=e.target.closest('[data-action]');
+  if(!btn)return;
+  const card=btn.closest('.page-card'),idx=state.pages.findIndex(p=>p.id===card.dataset.id);
+  if(idx<0)return;
+  if(btn.dataset.action==='preview')await openEditorFromPage(state.pages[idx]);
+  else if(btn.dataset.action==='rotate')await rotatePage(state.pages[idx]);
+  else if(btn.dataset.action==='delete'&&await confirmUI.ask(t('deletePageTitle'),t('deletePageMessage'))){
+    const [page]=state.pages.splice(idx,1);
+    offerUndo(t('pageDeleted'),{page,index:idx});
+    renderPages();invalidatePdf();restorePageFocus(state.pages[Math.min(idx,state.pages.length-1)]?.id);
+  }
+});
+function dismissUndo(){
+  clearTimeout(offerUndo.timer);
+  state.lastDeleted=null;
+  $('#toast').classList.remove('show');
+}
+function offerUndo(message,deleted){
+  clearTimeout(offerUndo.timer);
+  state.lastDeleted=deleted;
+  $('#toastText').textContent=message;
+  $('#toast').classList.add('show');
+  offerUndo.timer=setTimeout(dismissUndo,5000);
+}
+$('#toastAction').addEventListener('click',()=>{
+  if(!state.lastDeleted)return;
+  const {page,index,all}=state.lastDeleted;
+  if(all)state.pages.unshift(...all);
+  else state.pages.splice(Math.min(index,state.pages.length),0,page);
+  dismissUndo();renderPages();invalidatePdf();restorePageFocus((all?.[0]||page)?.id);
+});
 
 function cancelPageDrag(){state.drag?.cancel()}
 function movePage(id,to){
@@ -1426,12 +1716,14 @@ function applyPreset(name){
 }
 function renderChecksIfAny(){if(!state.lastPdf)return;renderChecks(state.lastPdf.blob.size,state.lastPdf.limit)}
 function renderChecks(size,limit){
-  const limitText=limit?t('sizeLimitPrefix')+' '+limitLabel(limit):t('checkNoSizeLimit');
+  const custom=limit&&$('#limitSelect').value==='custom';
   const detail=$('#limitResult'),over=limit>0&&size>limit;
   detail.classList.toggle('hidden',!limit);
   detail.classList.toggle('over',over);
   detail.textContent=limit?t(over?'limitOver':'limitWithin')+' · '+exactBytes(size)+' / '+exactBytes(limit):'';
-  $('#pdfFacts').textContent=pageCountText(state.pages.length)+($('#limitSelect').value==='custom'&&limit?'':' · '+formatBytes(size)+' / '+limitText);
+  // Compare exact bytes above. The legacy preset name is not a decimal measurement.
+  const setting=limit?t('sizeLimitPreset').replace('{size}',limitLabel(limit)):t('checkNoSizeLimit');
+  $('#pdfFacts').textContent=pageCountText(state.pages.length)+(custom?'':' · '+formatBytes(size)+' · '+setting);
   const sizeCheck=limit
     ? {text:t(size<=limit?'checkSizeOk':'checkSizeWarn'),icon:size<=limit?icons.check:icons.warn,warn:size>limit}
     : {text:t('checkNoSizeLimit'),icon:''};
@@ -1443,7 +1735,7 @@ function renderChecks(size,limit){
   ];
   $('#checks').innerHTML=items.map(item=>`<div class="check${item.warn?' warn':''}">${item.icon}<span>${item.text}</span></div>`).join('');
 }
-function cloneAndFilterPage(page,override,maxLong){let src=page.canvas;if(override&&override!=='page')src=applyFilter(src,override==='gray'?'gray':override==='bw'?'bw':'none');const s=Math.min(1,maxLong/Math.max(src.width,src.height));if(s>=.999)return src;const c=document.createElement('canvas');c.width=Math.max(32,Math.round(src.width*s));c.height=Math.max(32,Math.round(src.height*s));c.getContext('2d').drawImage(src,0,0,c.width,c.height);return c}
+function cloneAndFilterPage(page,override,maxLong){let src=page.canvas;if(override==='gray'||override==='bw')src=applyFilter(copyCanvas(src),override);const s=Math.min(1,maxLong/Math.max(src.width,src.height));if(s>=.999)return src;const c=document.createElement('canvas');c.width=Math.max(32,Math.round(src.width*s));c.height=Math.max(32,Math.round(src.height*s));c.getContext('2d').drawImage(src,0,0,c.width,c.height);return c}
 async function compressPage(page,override,budget){const dims=[2400,2050,1750,1450,1200,980];for(const maxLong of dims){const c=cloneAndFilterPage(page,override,maxLong);let lo=.32,hi=.9,best=null;for(let i=0;i<5;i++){const q=(lo+hi)/2,b=await canvasToBlob(c,'image/jpeg',q);if(!budget||b.size<=budget){best={blob:b,width:c.width,height:c.height,quality:q};lo=q}else hi=q}if(best)return best;const low=await canvasToBlob(c,'image/jpeg',.28);if(!budget||low.size<=budget)return{blob:low,width:c.width,height:c.height,quality:.28}}const c=cloneAndFilterPage(page,override,760),b=await canvasToBlob(c,'image/jpeg',.24);return{blob:b,width:c.width,height:c.height,quality:.24}}
 function latin1Bytes(str){const a=new Uint8Array(str.length);for(let i=0;i<str.length;i++)a[i]=str.charCodeAt(i)&255;return a}
 function concatBytes(parts){const len=parts.reduce((n,p)=>n+p.length,0),out=new Uint8Array(len);let o=0;for(const p of parts){out.set(p,o);o+=p.length}return out}
@@ -1452,7 +1744,7 @@ async function generatePdf(){
   const limit=selectedSizeLimit();
   if(limit===null||!state.pages.length||state.exportRunning||state.editor||state.importQueue)return;
   const focusReview=document.activeElement===$('#generateBtn');
-  const paper=$('#paperSelect').value,override=$('#colorSelect').value,pages=state.pages.map(({id,canvas})=>({id,canvas}));
+  const paper=$('#paperSelect').value,override=$('#colorSelect').value,pages=state.pages.map(({id,canvas,png})=>({id,canvas,png}));
   invalidatePdf();state.exportRunning=true;syncLimitControls(limit);
   const revision=state.pdfRevision, current=()=>state.pdfRevision===revision;
   busy(true,t('buildingPdf'),t('compressing'));
@@ -1461,7 +1753,8 @@ async function generatePdf(){
     for(let i=0;i<pages.length;i++){
       if(!current())return null;
       $('#busyDetail').textContent=(i+1)+' / '+pages.length;
-      entries.push(await compressPage(pages[i],override,budget));
+      const page=pages[i];
+      entries.push(await withPageCanvas(page,canvas=>compressPage({id:page.id,canvas},override,budget)));
       await sleep(0);
     }
     return current()?entries:null;
@@ -1550,6 +1843,7 @@ for(const type of ['dragover','drop']){
 $('#desktopStartCameraBtn').addEventListener('click',async event=>{
   const button=event.currentTarget;
   await startCamera();
+  if(!state.stream&&!state.cameraError)return;
   if(document.activeElement!==button&&document.activeElement!==document.body)return;
   (state.stream?$('#shutterBtn'):$('#retryCameraBtn')).focus({preventScroll:true});
 });
@@ -1567,7 +1861,12 @@ $('#resetCornersBtn').addEventListener('click',()=>{if(!state.editor)return;Obje
 if(typeof ResizeObserver!=='undefined'){
   new ResizeObserver(()=>{if($('#editorDialog').open)renderEditor()}).observe($('#cropStage'));
 }
-$('#clearAllBtn').addEventListener('click',async()=>{if(await confirmUI.ask(t('clearTitle'),t('clearMessage'),t('delete'))){const old=state.pages.slice();state.pages=[];state.lastDeleted={page:null,index:0,all:old};renderPages();toast(t('allDeleted'),true);invalidatePdf();restorePageFocus()}});
+$('#clearAllBtn').addEventListener('click',async()=>{
+  if(!await confirmUI.ask(t('clearTitle'),t('clearMessage'),t('delete')))return;
+  offerUndo(t('allDeleted'),{all:state.pages});
+  state.pages=[];
+  renderPages();invalidatePdf();restorePageFocus();
+});
 for(const [id,event] of [['limitAmount','input'],['limitUnit','change']]){
   $('#'+id).addEventListener(event,()=>{
     if($('#limitSelect').value!=='custom')return;
@@ -1580,8 +1879,16 @@ $('#presetRow').addEventListener('click',e=>{const b=e.target.closest('[data-pre
     $('#limitCap').parentElement?.scrollIntoView({block:'nearest',behavior:'instant'});
   }
 }));$('#filenameInput').addEventListener('input',e=>{e.target.dataset.edited='1';syncPdfFilename()});$('#filenameInput').addEventListener('blur',e=>{e.target.value=normalizeFilename(e.target.value);e.target.dataset.edited='1';syncPdfFilename()});$('#generateBtn').addEventListener('click',generatePdf);$('#downloadBtn').addEventListener('click',downloadPdf);$('#shareBtn').addEventListener('click',sharePdf);
-window.addEventListener('beforeunload',()=>{stopCamera();if(state.lastPdf?.url)URL.revokeObjectURL(state.lastPdf.url)});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelPageDrag();resetAutoCaptureTracking();if(state.torch)toggleTorch()}});
+function suspendCamera(){
+  cancelPageDrag();
+  if(cameraRequest||state.stream)stopCamera();
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)suspendCamera()});
+window.addEventListener('pagehide',event=>{
+  suspendCamera();
+  // Back/forward cache restores the existing preview and download links.
+  if(!event.persisted&&state.lastPdf?.url)URL.revokeObjectURL(state.lastPdf.url);
+});
 const mobileSectionIds=['scanSection','pagesSection','exportSection'];function setMobileNavActive(id){$$('#mobileNav button').forEach(b=>b.classList.toggle('active',b.dataset.target===id))}
 function setMobileView(id,scrollTop=true){
   if(!mobileSectionIds.includes(id))return;

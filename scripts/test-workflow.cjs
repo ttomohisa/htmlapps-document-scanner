@@ -41,8 +41,8 @@ function harness({ realDetection = false } = {}) {
     return el;
   }
   const $ = id => { if (!elements.has(id)) elements.set(id, element()); return elements.get(id); };
-  const document = { querySelector: $, querySelectorAll: () => [], createElement: element, addEventListener() {}, documentElement: {}, body: element() };
-  const c = vm.createContext({ document, window: { addEventListener() {} }, addEventListener() {},
+  const document = { ...element(), querySelector: $, querySelectorAll: () => [], createElement: element, documentElement: {}, body: element() };
+  const c = vm.createContext({ document, window: element(), addEventListener() {},
     navigator: { language: 'en', canShare: () => true, share: async x => shared.push(x) },
     localStorage: { getItem: () => null }, crypto: webcrypto, innerWidth: 1200, matchMedia: () => ({ matches: false }),
     requestAnimationFrame() {}, cancelAnimationFrame() {}, performance, Blob, File, Uint8Array, Uint8ClampedArray,
@@ -119,6 +119,101 @@ test('Generated PDF preview uses the download URL and invalidation clears it', a
   h.$('#colorSelect').fire('change');
   assert.equal(h.$('#previewPdfLink').href, undefined);
   assert.ok(h.revoked.includes(h.downloads[0].url));
+});
+
+test('Camera sampling follows the centered cover crop and applies only digital zoom', () => {
+  const h=harness(), video=h.$('#video'), guide=h.$('#guideCanvas');
+  for (const [vw,vh,w,hgt,zoom,mode,sw,sh] of [
+    [390,700,1920,1080,1,'digital',1080*390/700,1080],
+    [390,700,1920,1080,2,'digital',540*390/700,540],
+    [390,700,1080,1920,4,'digital',480*390/700,480],
+    [900,420,1920,1080,2,'digital',960,448],
+    [900,420,1920,1080,2,'hardware',1920,896],
+    [640,360,1920,1080,1,'digital',1920,1080]
+  ]) {
+    Object.assign(video,{videoWidth:w,videoHeight:hgt});
+    guide.getBoundingClientRect=()=>({width:vw,height:vh});
+    Object.assign(h.state,{zoom,zoomMode:mode});
+    const r=h.run("videoSourceRect($('#video'))");
+    for(const [key,value] of Object.entries({sx:(w-sw)/2,sy:(hgt-sh)/2,sw,sh})){
+      assert.ok(Math.abs(r[key]-value)<1e-6, `${key} at ${vw}×${vh} ${zoom}× ${mode}`);
+    }
+  }
+  guide.getBoundingClientRect=()=>({width:0,height:0});
+  assert.equal(h.run("videoSourceRect($('#video'))"),null,'never capture an invisible preview');
+});
+
+function cameraHarness(){
+  const h=harness();
+  h.$('#cameraShell').style.setProperty=()=>{};
+  h.$('#guideCanvas').getContext=()=>({clearRect(){}});
+  Object.assign(h.$('#video'),{readyState:4,videoWidth:1920,videoHeight:1080,play:async()=>{}});
+  h.run('drawGuide=()=>{}');
+  const track={stops:0,stop(){this.stops++}};
+  const stream={getVideoTracks:()=>[track],getTracks:()=>[track]};
+  h.c.navigator.mediaDevices={getUserMedia:async()=>stream,enumerateDevices:async()=>[]};
+  return {...h,track,stream};
+}
+
+test('Zoom cancels a pending shutter and resize prevents reuse of the previous guide', async () => {
+  const h=cameraHarness();
+  await h.run('startCamera()');
+  h.run('setAutoCapture(true);detectDocument=()=>({corners:[{x:10,y:10},{x:200,y:10},{x:200,y:140},{x:10,y:140}],confidence:.95})');
+  for(let i=0;i<3;i++)await h.run('analyzeVideoFrame()');
+  assert.notEqual(h.state.autoTimer,null);
+  await h.run('applyZoom(2)');
+  assert.equal(h.state.autoTimer,null);
+  assert.equal(h.state.stableCount,0);
+  await h.run('analyzeVideoFrame()');
+  assert.ok(h.state.liveDetection);
+  h.$('#guideCanvas').getBoundingClientRect=()=>({width:390,height:700});
+  h.run('detectDocument=c=>({corners:defaultCorners(c.width,c.height),confidence:.1})');
+  const result=h.run('captureFrame()');
+  assert.equal(h.state.editor.confidence,.1);
+  assert.deepEqual(plain(h.state.editor.corners),plain(h.run('defaultCorners(301,540)')));
+  h.$('#editorCloseBtn').click();
+  await result;
+});
+
+for(const event of ['visibilitychange','pagehide'])test(`${event} ends camera use without discarding the working document`,async()=>{
+  const h=cameraHarness(), saved=page('one'), blob=pdf(h);
+  h.state.pages=[saved];
+  await h.run('startCamera()');
+  assert.equal(h.state.stream,h.stream);
+  h.state.torch=true;
+  if(event==='visibilitychange'){
+    h.c.document.hidden=true;
+    h.c.document.fire(event);
+    h.c.document.hidden=false;
+    h.c.document.fire(event);
+  }else h.c.window.fire(event,{persisted:true});
+  assert.equal(h.track.stops,1);
+  assert.equal(h.state.stream,null);
+  assert.equal(h.$('#video').srcObject,null);
+  assert.equal(h.state.torch,false);
+  assert.equal(h.$('#shutterBtn').disabled,true);
+  assert.equal(h.state.pages[0],saved);
+  assert.equal(h.state.lastPdf.blob,blob);
+  assert.deepEqual(h.revoked,[]);
+});
+
+test('Permission granted after hiding cannot restart the camera or replace a newer stream', async()=>{
+  const h=cameraHarness(), requests=[];
+  h.c.navigator.mediaDevices.getUserMedia=()=>new Promise(resolve=>requests.push(resolve));
+  const old=h.run('startCamera()');
+  h.run('startCamera()');
+  assert.equal(requests.length,1);
+  h.c.document.hidden=true;
+  h.c.document.fire('visibilitychange');
+  h.c.document.hidden=false;
+  h.c.document.fire('visibilitychange');
+  assert.equal(requests.length,1);
+  const current=h.run('startCamera()'), newer=cameraHarness();
+  requests[1](newer.stream);await current;
+  requests[0](h.stream);await old;
+  assert.equal(h.track.stops,1);
+  assert.equal(h.state.stream,newer.stream);
+  assert.equal(newer.track.stops,0);
 });
 
 test('Mobile navigation cancels a pending shutter and requires fresh stable frames on return', async () => {
@@ -380,6 +475,70 @@ test('Copy resolves its source position by ID after asynchronous work and preser
 });
 test('Copy does not turn the 30-image import batch limit into a document page limit',async()=>{
   const h=harness();smallDecode(h);h.state.pages=Array.from({length:30},(_,i)=>smallPage(h,'p'+i));const e=await edit(h,h.state.pages[29]);await h.$('#saveAsNewPageBtn').fire('click');assert.equal(h.state.pages.length,31);await e.done;
+});
+test('Pending Undo counts toward the canvas budget and releases deleted pages when the toast expires',async()=>{
+  const h=harness(), large=page('large');
+  large.canvas={width:4096,height:4096};
+  h.state.pages=[large];
+  let expire;
+  const schedule=h.c.setTimeout;
+  h.c.setTimeout=(fn,ms)=>ms===5000?(expire=fn,123):schedule(fn,ms);
+  const clearing=h.$('#clearAllBtn').click();
+  h.run('confirmUI.finish(true)');await clearing;
+  assert.equal(h.run('retainedPagePixels()'),4096*4096);
+  h.c.extra=smallPage(h,'extra').canvas;
+  const image=await h.run('storePageImage(extra)');
+  assert.equal(image.canvas,null);
+  assert.equal(image.png.blob.type,'image/png');
+  assert.equal(h.c.extra.width,0);
+  expire();
+  assert.equal(h.state.lastDeleted,null);
+  assert.equal(h.run('retainedPagePixels()'),0);
+  assert.equal(h.$('#toast').classList.contains('show'),false);
+  h.$('#toastAction').click();
+  assert.equal(h.state.pages.length,0);
+});
+test('Pages beyond the pixel budget rotate, reopen and export one lossless image at a time',async()=>{
+  const h=harness();smallDecode(h);
+  const large=page('large');
+  large.canvas={width:4096,height:4096};
+  h.state.pages=[large];
+  const adding=h.run("importFiles([{name:'extra.png'}])");await tick();
+  await h.$('#addPageBtn').click();await adding;
+  const p=h.state.pages[1], source=p.sourceBlob;
+  assert.equal(p.canvas,null);
+  assert.equal(p.png.blob.type,'image/png');
+  assert.deepEqual([p.png.width,p.png.height],[40,32]);
+  await pageAction(h,p.id,'rotate');
+  assert.equal(p.rotation,1);
+  assert.deepEqual([p.png.width,p.png.height],[32,40]);
+  const editor=await edit(h,p);
+  assert.equal(editor.ed.sourceBlob,source);
+  assert.equal(editor.ed.rotation,1);
+  h.$('#editorCloseBtn').click();await editor.done;
+  h.state.pages=[p];
+  h.run(`canvasFromBlob=async blob=>{
+    if(blob!==state.pages[0].png.blob)throw Error('must decode the corrected image');
+    const c=document.createElement('canvas');c.width=32;c.height=40;
+    globalThis.decoded=c;return c;
+  }`);
+  await h.run('generatePdf()');
+  assert.match(await h.state.lastPdf.blob.text(),/\/Width 32 \/Height 40/);
+  assert.equal(h.c.decoded.width,0,'release the temporary decode after export');
+  assert.equal(p.canvas,null);
+});
+test('Cancel during a deferred PNG encode cannot append a page or discard the previous PDF',async()=>{
+  const h=harness();smallDecode(h);
+  const large=page('large');large.canvas={width:4096,height:4096};
+  h.state.pages=[large];const ready=pdf(h);
+  h.run(`canvasToBlob=(canvas,type)=>type==='image/png'?
+    new Promise(resolve=>globalThis.finishPng=resolve):Promise.resolve(new Blob(['editable']))`);
+  const adding=h.run("importFiles([{name:'extra.png'}])");await tick();
+  const saving=h.$('#addPageBtn').click();await tick();
+  h.$('#editorCloseBtn').click();await adding;
+  h.c.finishPng(new Blob(['canceled']));await saving;
+  assert.deepEqual(order(h),['large']);
+  assert.equal(h.state.lastPdf.blob,ready);
 });
 test('Copy without a compressed source encodes its own editable source without changing original',async()=>{
   const h=harness(),a=smallPage(h,'a');a.sourceBlob=null;h.state.pages=[a];const e=await edit(h,a);await h.$('#saveAsNewPageBtn').fire('click');assert.equal(h.state.pages.length,2);await e.done;
@@ -703,6 +862,19 @@ test('Stopping bulk add during deferred encoding prevents a late page', async ()
   assert.deepEqual(Array.from(h.state.pages,p=>p.label),['page-1.png']);
   assert.equal(h.$('#busy').classList.contains('show'),false);
   assert.equal(h.state.importQueue,null);
+});
+
+test('File sizes use decimal units and a preset still compares the exact original bytes',()=>{
+  const h=harness();
+  for(const [bytes,text] of [[999,'999 B'],[1000,'1.0 KB'],[500000,'500 KB'],[1000000,'1.00 MB'],[1048576,'1.05 MB']]){
+    assert.equal(h.run(`formatBytes(${bytes})`),text);
+  }
+  h.run("applyPreset('1mb');renderChecks(1048576,selectedSizeLimit())");
+  assert.match(h.$('#pdfFacts').textContent,/1\.05 MB · 1 MB preset/);
+  assert.match(h.$('#limitResult').textContent,/Within size limit · 1,048,576 B \/ 1,048,576 B/);
+  h.$('#limitSelect').value='custom';h.$('#limitUnit').value='MB';h.$('#limitAmount').value='1';
+  h.run('renderChecks(1048576,selectedSizeLimit())');
+  assert.match(h.$('#limitResult').textContent,/Above size limit · 1,048,576 B \/ 1,000,000 B/);
 });
 
 test('Custom cap uses exact decimal bytes without changing 1 MB legacy preset', async () => {

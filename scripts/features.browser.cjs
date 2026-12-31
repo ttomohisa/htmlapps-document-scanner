@@ -53,6 +53,100 @@ function idOrder(page){return page.locator('.page-card').evaluateAll(nodes=>node
 async function mobileView(page,id){await page.locator('#mobileNav [data-target='+id+']').click();}
 async function frames(page){await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));}
 
+test('Portrait preview, live guide and full image all exclude the sides of a landscape camera',async t=>{
+  const page=await setup(t,{width:390,height:844,touch:true});
+  await page.evaluate(()=>{
+    const source=document.createElement('canvas');
+    source.width=960;source.height=540;
+    const ctx=source.getContext('2d');
+    const paint=()=>{
+      ctx.fillStyle='#f00';ctx.fillRect(0,0,960,540); // Outside the visible preview.
+      ctx.fillStyle='#222';ctx.fillRect(300,0,360,540);
+      ctx.fillStyle='#eee';ctx.fillRect(380,90,200,360);
+    };
+    Object.defineProperty(navigator,'mediaDevices',{value:{
+      async getUserMedia(){
+        const stream=source.captureStream(10);
+        paint();setInterval(paint,100);
+        return stream;
+      },
+      async enumerateDevices(){return []}
+    }});
+  });
+  await page.locator('#mobileStartCameraBtn').click();
+  await page.locator('#detectChip.good').waitFor();
+  const guide=page.locator('#guideCanvas'),box=await guide.boundingBox();
+  const visibleWidth=540*box.width/box.height;
+  const edge=await guide.evaluate(c=>{
+    const row=c.getContext('2d').getImageData(0,Math.floor(c.height/2),c.width,1).data;
+    return Math.floor(row.findIndex((v,i)=>i%4===3&&v>160)/4)/c.width;
+  });
+  assert.ok(Math.abs(edge-(.5-100/visibleWidth))<.02,'guide follows the left edge of the paper');
+  for(const zoom of [1,2]){
+    if(zoom===2)await page.locator('#mobileZoomRange').evaluate(el=>{
+      el.value='2';el.dispatchEvent(new Event('input'));
+    });
+    await page.locator('#shutterBtn').click();
+    await page.locator('[data-editor-view=corners]').click();
+    await page.locator('#fullImageBtn').click();
+    await page.locator('[data-editor-view=preview]').click();
+    await page.locator('[data-filter=none]').click();
+    const pixel=await page.locator('#cropCanvas').evaluate(c=>
+      Array.from(c.getContext('2d').getImageData(Math.floor(c.width*.05),Math.floor(c.height/2),1,1).data));
+    assert.ok(zoom===1?pixel[0]<60:pixel[1]>210,`unexpected ${zoom}× edge pixel: ${pixel}`);
+    await page.locator('#addPageBtn').click();
+    await page.locator('#editorDialog').waitFor({state:'hidden'});
+    assert.equal(await page.locator('.page-meta>span').last().textContent(),
+      Math.round(visibleWidth/zoom)+'×'+540/zoom);
+  }
+  const track=await page.locator('#video').evaluateHandle(v=>v.srcObject.getVideoTracks()[0]);
+  await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true})));
+  assert.equal(await track.evaluate(t=>t.readyState),'ended');
+  assert.ok(await page.locator('#mobileStartCameraBtn').isVisible());
+  assert.equal(await page.locator('#pageCount').textContent(),'2');
+});
+
+test('Repeated result previews share one WebGL surface and keep saved pixels independent',async t=>{
+  const page=await setup(t,{width:1180,height:740});
+  const images=await page.evaluate(()=>{
+    const getContext=HTMLCanvasElement.prototype.getContext;
+    window.warpSurfaces=new Set();
+    HTMLCanvasElement.prototype.getContext=function(type,...args){
+      if(type==='webgl')window.warpSurfaces.add(this);
+      return getContext.call(this,type,...args);
+    };
+    return ['red','blue'].map((color,i)=>{
+      const c=document.createElement('canvas');
+      c.width=180+i*30;c.height=240;
+      const ctx=c.getContext('2d');
+      ctx.fillStyle=color;ctx.fillRect(0,0,c.width,c.height);
+      return c.toDataURL().split(',')[1];
+    });
+  });
+  await page.locator('#fileInput').setInputFiles(images.map((data,i)=>({
+    name:i+'.png',mimeType:'image/png',buffer:Buffer.from(data,'base64')
+  })));
+  for(const i of [0,1]){
+    await page.waitForFunction(n=>document.querySelector('#importProgress').textContent.includes(n+'.png'),i);
+    await page.locator('[data-editor-view=preview]').click();
+    for(const filter of ['gray','color','none'])await page.locator('[data-filter='+filter+']').click();
+    await page.locator('#addPageBtn').click();
+  }
+  await page.locator('#editorDialog').waitFor({state:'hidden'});
+  assert.equal(await page.evaluate(()=>window.warpSurfaces.size),1);
+  // Rotation reads the saved canvas, so a thumbnail cached before the second render cannot mask aliasing.
+  await page.locator('[data-action=rotate]').first().click();
+  await page.getByText('240×180',{exact:true}).waitFor();
+  const colors=await page.locator('.page-thumb img').evaluateAll(images=>Promise.all(images.map(async img=>{
+    await img.decode();
+    const ctx=document.createElement('canvas').getContext('2d');
+    ctx.drawImage(img,0,0,1,1);
+    return Array.from(ctx.getImageData(0,0,1,1).data);
+  })));
+  assert.ok(colors[0][0]>240&&colors[0][2]<15);
+  assert.ok(colors[1][2]>240&&colors[1][0]<15);
+});
+
 test('Bulk add keeps each original editable, pauses at an ambiguous page and is opt-in',async t=>{
   const page=await setup(t);
   await importBatch(page,4);

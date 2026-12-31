@@ -96,11 +96,11 @@ No Python, Node.js, or local web server is required for normal use of the genera
 - **Power** — starts or completely stops the camera stream.
 - **Torch** — available only when the active camera and browser expose torch control.
 - **Camera switch** — switches between available video-input devices.
-- **Zoom** — uses native track zoom when available; otherwise the app uses centered digital cropping.
+- **Zoom** — uses native camera zoom when available and centered digital cropping otherwise. The guide and captured image follow the visible preview, even when the camera and screen have different aspect ratios.
 - **Auto capture** — optionally captures when the document remains stable.
 - **Add images** — imports photos or scans already stored on the device.
 
-When the camera is turned off, the active video tracks are stopped instead of leaving the camera running in the background.
+Turning off the camera, hiding this tab or leaving the page stops the active video tracks. When you return, choose **Start camera** to resume. Switching tabs keeps your working pages. Reloading or closing this tab clears them.
 
 ## Submission presets
 
@@ -112,7 +112,9 @@ When the camera is turned off, the active video tracks are stopped instead of le
 | A4 | Places pages on portrait or landscape A4 sheets |
 | B&W | Generates monochrome document pages |
 
-On desktop, PDF settings sit beside the pages at 960 px and above. On phones, open the **PDF** tab to choose paper, color and size. The presets keep their original values: 1 MB = 1,048,576 B; 2 MB = 2,097,152 B; 5 MB = 5,242,880 B. Custom uses decimal KB and MB: 500 KB = 500,000 B and 1 MB = 1,000,000 B. You can combine these settings in any order. If the result is still above the selected cap, the app flags it and shows the exact size in bytes. Check the measured size, then choose **Open PDF to review** to inspect fine print and margins before submitting.
+On desktop, PDF settings sit beside the pages at 960 px and above. On phones, open the **PDF** tab to choose paper, color and size. You can combine these settings in any order.
+
+The displayed file size and **Custom** limits use decimal units. For a submission portal that requires 1,000,000 bytes, enter 1 MB in **Custom**. The original 1 MB, 2 MB and 5 MB presets allow 1,048,576 B, 2,097,152 B and 5,242,880 B respectively. The app compares exact byte counts and flags oversized files. Choose **Open PDF to review** to inspect fine print and margins before submitting.
 
 ## Publish with GitHub Pages
 
@@ -198,7 +200,7 @@ If camera access is unavailable, the app can still create PDFs from imported ima
 - Manual four-corner adjustment is provided for recovery.
 - OCR and searchable-text PDF generation are not included.
 - File-size targets are best-effort rather than byte-perfect guarantees.
-- Very high-resolution photos or large page counts can consume substantial device memory.
+- The app keeps a limited number of pixels in page canvases and stores additional corrected pages as lossless PNGs in memory. Large documents can still strain a phone. Save long scans in parts if needed.
 - Reloading or closing the tab clears the current scan session because page images are intentionally not persisted.
 - Camera capability varies significantly between browsers, webcams, and smartphone camera implementations.
 
@@ -224,7 +226,7 @@ In **Result**, **Add all with this filter** saves the current page and applies o
 
 When importing multiple images (up to 30 per selection), the editor shows the current filename and position. **Skip image** moves to the next image; **Stop import**, Close, or Escape stops the remaining queue and keeps pages already added. **Full image** includes the complete image boundary, within the existing resolution cap.
 
-A completed PDF remains ready when its filename changes. Save and Share use the normalized current filename without rebuilding its contents. Changing pages or PDF settings still requires generating the PDF again. **Delete all** asks for confirmation and offers the same five-second Undo as deleting a single page. Undo restores the original editable pages before any newly added pages.
+A completed PDF remains ready when its filename changes. Save and Share use the normalized current filename without rebuilding its contents. Changing pages or PDF settings still requires generating the PDF again. After deleting a page or confirming **Delete all**, you have five seconds to undo the most recent deletion. Undo restores the original editable pages before any newly added pages.
 
 Open a saved page with **Preview**, adjust its crop or readability, then choose **Save as new page** to keep the original and insert a separate editable version immediately after it. **Save changes** still updates that page. Close or Escape discards the draft. The original and copy can be edited, rotated, deleted and restored independently. Canceling a drag or returning it to its starting position keeps the finished PDF ready; a real reorder requires regenerating it.
 
