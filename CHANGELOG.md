@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Match document detection, the live guide and capture to the visible camera preview at every zoom level.
+- Stop the camera when the tab is hidden or the page is left. Returning to the tab keeps the camera off until the user starts it again.
+- Reuse a single WebGL context for perspective correction. Keep large documents editable with a bounded set of page canvases and lossless PNG storage. Release deleted pages when Undo expires.
+- Display measured PDF sizes in decimal KB and MB. Keep the existing preset limits and compare exact byte counts.
+- Pin GitHub Pages and build actions to commits and restrict publishing permissions to the deploy job.
+
 ## 1.1.2 - 2026-12-27
 
 - Capture and export settings now have distinct names for assistive technology. Heading levels now follow the structure of the workspace for easier navigation.
@@ -7,11 +15,7 @@
 ## 1.1.1 - 2026-12-26
 
 - Increase mobile navigation contrast and expose the active correction view on toggle buttons.
-
-## Unreleased
-
-- Place the version and app license in the desktop footer. Make version details, source and the license available offline in Help on phones and desktops.
-- Add a version-only copy action with a manual fallback when clipboard access is denied.
+- Add the source link and a version information copy action to the offline About panel, with a manual fallback when clipboard access is denied.
 
 ## 1.1.0 - 2026-12-16
 

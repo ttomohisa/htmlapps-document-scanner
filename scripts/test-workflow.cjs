@@ -864,6 +864,19 @@ test('Stopping bulk add during deferred encoding prevents a late page', async ()
   assert.equal(h.state.importQueue,null);
 });
 
+test('File sizes use decimal units and a preset still compares the exact original bytes',()=>{
+  const h=harness();
+  for(const [bytes,text] of [[999,'999 B'],[1000,'1.0 KB'],[500000,'500 KB'],[1000000,'1.00 MB'],[1048576,'1.05 MB']]){
+    assert.equal(h.run(`formatBytes(${bytes})`),text);
+  }
+  h.run("applyPreset('1mb');renderChecks(1048576,selectedSizeLimit())");
+  assert.match(h.$('#pdfFacts').textContent,/1\.05 MB · 1 MB preset/);
+  assert.match(h.$('#limitResult').textContent,/Within size limit · 1,048,576 B \/ 1,048,576 B/);
+  h.$('#limitSelect').value='custom';h.$('#limitUnit').value='MB';h.$('#limitAmount').value='1';
+  h.run('renderChecks(1048576,selectedSizeLimit())');
+  assert.match(h.$('#limitResult').textContent,/Above size limit · 1,048,576 B \/ 1,000,000 B/);
+});
+
 test('Custom cap uses exact decimal bytes without changing 1 MB legacy preset', async () => {
   const h = harness(); h.state.pages = [smallPage(h, 'one')];
   h.run("applyPreset('1mb')");

@@ -5,7 +5,7 @@
 - **Purpose:** Turn paper documents into submission-ready PDFs from a phone browser without uploading source images.
 - **Primary users:** People submitting forms to government, school, insurance, workplaces, and other web portals.
 - **Release:** `dist/index.html` and `dist/index.self-extract.html`
-- **Version:** `1.1.0`
+- **Version:** `1.1.2`
 
 ## 2. Core outcome
 A user can photograph or import several paper pages, automatically detect the document, fine-tune four corners, correct perspective, enhance readability, reorder pages, and generate/share one PDF that satisfies common submission constraints.
@@ -22,7 +22,7 @@ A user can photograph or import several paper pages, automatically detect the do
 
 ## 4. Functional requirements
 - Camera capture with environment-facing camera preference.
-- Camera can be turned on/off explicitly from the preview without leaving the workflow; the off state must release all active media tracks.
+- Camera can be turned on/off explicitly from the preview. Turning it off, hiding the tab or leaving the page releases all tracks, including streams granted after the page was hidden. Returning requires an explicit start.
 - Camera switch when multiple cameras are available where the browser exposes it.
 - Torch when supported by the active camera track.
 - Zoom is always available while the camera is active: use native camera-track zoom when exposed, otherwise use centered digital zoom up to 4×. Detection and captured output must match the zoomed field of view.
@@ -36,7 +36,7 @@ A user can photograph or import several paper pages, automatically detect the do
 - Perspective correction using WebGL, with a Canvas 2D fallback.
 - Filters: No enhancement, Auto (conservative smooth illumination/levels correction with color preservation), Color (light contrast correction), Grayscale, B&W.
 - Page cards include Preview so a saved working page can be reopened to change filter/corners before PDF generation. In that editor, Save as new page inserts an independently editable crop/filter/rotation variant immediately after the original while leaving it unchanged. Save still updates the original; Close/Escape discards the draft.
-- Rotation and delete from page cards; both single-page delete and confirmed Delete all offer Undo while retaining editable sources and order.
+- Users can rotate and delete pages from the page cards. Single-page deletion and Delete all offer Undo for the most recent deletion for five seconds, retaining editable sources and order. Discard that history when the offer expires.
 - Canceled and no-op page drags preserve page order, pending Undo, and completed PDF; a committed order change invalidates the PDF.
 - Pointer/touch reorder previews the insertion gap and shifts neighboring cards while the grabbed card follows its original grab point. Dedicated touch grip preserves normal scrolling on the rest of a card. Escape, outside drop, blur, resize and interrupted pointers leave the order unchanged. Auto-scroll near viewport edges.
 - Three page columns on narrow smartphones. Alt+Up/Down uses the current grid column count, even after resizing.
@@ -45,7 +45,7 @@ A user can photograph or import several paper pages, automatically detect the do
 - Desktop users can drop multiple image files into the import area or start the camera there. At widths of 960 px and above, PDF settings sit alongside the import area and page list.
 - PDF output generated without a server or third-party runtime library.
 - A4 and original-ratio paper modes.
-- Legacy size presets remain 1,048,576, 2,097,152 and 5,242,880 bytes. Custom KB/MB size entry uses decimal units and must resolve to a positive whole number of bytes. Show the exact cap and measured bytes, and warn if still above the cap after JPEG quality and resolution adjustments.
+- Legacy size presets remain 1,048,576, 2,097,152 and 5,242,880 bytes. File size displays and custom KB/MB entries use decimal units. Custom entries must resolve to a positive whole number of bytes. Show the exact cap and measured bytes, and warn if still above the cap after JPEG quality and resolution adjustments.
 - The phone PDF view groups paper, color and size limit into three rows and reports the page count, measured size and selected limit together. Show the result above the fixed navigation after generation.
 - Output filename editing with a sane default; invalid filesystem characters are replaced and `.pdf` is appended when omitted.
 - Download and Web Share API file sharing when available. Filename-only edits preserve an already generated PDF and update its displayed/download/shared name.
@@ -68,6 +68,7 @@ A user can photograph or import several paper pages, automatically detect the do
 ## 7. Performance
 - Detection runs on a downsampled preview (about 360 px live / 520 px after capture or import) to keep mobile CPU use reasonable.
 - Corrected pages are capped to a practical long edge; export may reduce resolution to meet size presets.
+- Limit the combined pixel count of saved page canvases, including pages available to Undo. Keep additional corrected pages as lossless PNGs for rotation and export. The 30-image selection limit applies per import.
 - Auto-capture detection is throttled.
 
 ## 8. Browser target
@@ -76,7 +77,7 @@ Current stable Chromium, Safari, and Firefox. The app must keep the camera off o
 ## 9. Acceptance criteria
 - Initial load, language switching, and image import never request camera access. Start camera and desktop/mobile camera power controls explicitly initiate camera startup, including direct `file://` opening; retry and image-import actions remain available when access fails.
 - Turning the camera off releases the stream immediately, hides live-camera controls, and leaves a visible action to start it again.
-- Native zoom is used when available; otherwise digital zoom remains usable and capture/detection uses the same cropped field of view shown in the preview.
+- Detection, the live guide and the captured image match the visible preview, including when the camera and preview have different aspect ratios. Check 1×, native zoom and digital zoom after rotating or resizing the screen.
 - App remains useful when camera is unavailable by offering image import immediately.
 - Auto-detected corners can always be manually corrected, and the user can switch between the corrected result and corner-adjustment views. Corner adjustment supports 1–4× zoom, wheel/pinch zoom, and panning far enough to reach every image edge on desktop and smartphone.
 - A 3-page workflow can be previewed/re-edited, reordered, and exported as one PDF.
