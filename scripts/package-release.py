@@ -1,4 +1,4 @@
-"""Package the exact checked-in artifacts after an independent rebuild; no network."""
+"""Package the validated build, checking against the committed snapshot; no network."""
 import argparse
 import base64
 import gzip
@@ -9,12 +9,14 @@ import re
 from datetime import datetime
 from pathlib import Path
 from subprocess import check_output
+from tempfile import TemporaryDirectory
 from zipfile import ZIP_STORED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = "ttomohisa/htmlapps-document-scanner"
 ASSETS = ("index.html", "index.self-extract.html", "build-manifest.json",
           "dependency-manifest.json", "self-extract-manifest.json")
+SITE_FILES = ASSETS + (".nojekyll",)
 
 
 def require(ok, reason):
@@ -86,6 +88,7 @@ def package(commit, validated, output):
     snapshot = {name: git_file("dist/" + name) for name in ASSETS}
     fresh = {name: (validated / name).read_bytes() for name in ASSETS}
     stamp, comparison = checked_build(snapshot, config), checked_build(fresh, config)
+    require((validated / ".nojekyll").read_bytes() == b"", "Missing or nonempty .nojekyll")
     require(snapshot["index.html"] == git_file("document-scanner.html"),
             "Root distribution HTML is not the release version")
     require(normalized(snapshot["index.html"], stamp) == normalized(fresh["index.html"], comparison, commit),
@@ -98,9 +101,9 @@ def package(commit, validated, output):
             "THIRD_PARTY_NOTICES.md", "SECURITY.md", "APP_SPEC.md", "VERIFY_OFFLINE.md",
             "assets/screenshot.png", "assets/screenshot-en.png", notes)
     entries = {name: git_file(name) for name in docs}
-    entries.update({"dist/" + name: content for name, content in snapshot.items()})
+    entries.update({"dist/" + name: content for name, content in fresh.items()})
     entries["RELEASE.json"] = (json.dumps({"repository": REPO, "tag": tag, "commit": commit,
-                                          "htmlSha256": sha(snapshot["index.html"])}, indent=2) + "\n").encode()
+                                          "htmlSha256": sha(fresh["index.html"])}, indent=2) + "\n").encode()
     for doc in ("README.md", "README.ja.md"):
         for dest in re.findall(r"\]\(([^)]+)\)", entries[doc].decode()):
             if not dest.startswith(("https:", "http:", "#")):
@@ -111,10 +114,10 @@ def package(commit, validated, output):
     files = [output / (prefix + suffix) for suffix in (".html", ".self-extract.html", ".zip")]
     checksum = output / "SHA256SUMS.txt"
     require(set(output.iterdir()) <= set(files + [checksum]), "Unexpected files in release output")
-    files[0].write_bytes(snapshot["index.html"])
-    files[1].write_bytes(snapshot["index.self-extract.html"])
+    files[0].write_bytes(fresh["index.html"])
+    files[1].write_bytes(fresh["index.self-extract.html"])
     # Avoid differences from runner filesystem times or zlib versions on a retry.
-    date = datetime.fromisoformat(stamp[:19]).timetuple()[:6]
+    date = datetime.fromisoformat(comparison[:19]).timetuple()[:6]
     with ZipFile(files[2],"w") as archive:
         for name, content in entries.items():
             info = ZipInfo(name, date)
@@ -126,10 +129,23 @@ def package(commit, validated, output):
                 all(archive.read(name) == content for name, content in entries.items()), "ZIP failed verification")
     sums = "".join(f"{sha(file.read_bytes())}  {file.name}\n" for file in files).encode()
     checksum.write_bytes(sums)
-    if os.getenv("GITHUB_OUTPUT"):
-        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as handle:
-            print("digest=" + sha(sums), file=handle)
     print(f"Verified {tag} from {commit}: {len(entries)} ZIP entries; SHA256SUMS.txt {sha(sums)}")
+    return sha(sums)
+
+
+def verify_package(commit, validated, output):
+    require(set(path.name for path in validated.iterdir()) == set(SITE_FILES),
+            "Expected exactly the verified flat site files")
+    require(all(path.is_file() and not path.is_symlink() for path in validated.iterdir()),
+            "Unexpected site file type")
+    with TemporaryDirectory(prefix="scanner-package-") as directory:
+        expected = Path(directory)
+        digest = package(commit, validated, expected)
+        require(set(path.name for path in output.iterdir()) == set(path.name for path in expected.iterdir()),
+                "Unexpected release file names")
+        require(all(path.is_file() and not path.is_symlink() and path.read_bytes() == (expected / path.name).read_bytes()
+                    for path in output.iterdir()), "Artifact Release files differ from the validated site")
+        return digest
 
 
 if __name__ == "__main__":
@@ -137,4 +153,10 @@ if __name__ == "__main__":
     args.add_argument("--commit", required=True)
     args.add_argument("--validated", type=Path, default=ROOT / "dist")
     args.add_argument("--output", type=Path, default=ROOT / "dist" / "release")
-    package(**vars(args.parse_args()))
+    args.add_argument("--verify", action="store_true", help="Verify retained site and Release artifact bytes without rewriting them")
+    options = vars(args.parse_args())
+    run = verify_package if options.pop("verify") else package
+    digest = run(**options)
+    if os.getenv("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as handle:
+            print("digest=" + digest, file=handle)

@@ -13,23 +13,34 @@ const hash = data => createHash('sha256').update(data).digest('hex');
 const read = file => readFileSync(join(__dirname, '..', file), 'utf8');
 const release = () => require('../.github/scripts/release.cjs');
 
-test('only the main push publisher may write; PRs build, package and test without credentials', () => {
-  const yml = read('.github/workflows/release.yml');
-  assert.match(yml, /push:\s+branches: \[main\]\s+paths: \[app\.config\.json\]/);
-  assert.doesNotMatch(yml, /workflow_dispatch|pull_request|secrets\./);
+test('one immutable build is deployed and published; PRs and manual runs cannot publish', () => {
+  const yml = read('.github/workflows/deploy-pages.yml');
+  assert.match(yml, /push:\s+branches: \[main\]/);
   assert.match(yml, /github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'/);
+  assert.doesNotMatch(yml, /pull_request|secrets\./);
   assert.equal(yml.match(/contents: write/g)?.length, 1);
   assert.ok(yml.indexOf('contents: write') > yml.indexOf('\n  publish:'));
-  assert.match(yml, /artifact-ids: \$\{\{ needs\.prepare\.outputs\.artifact/);
+  assert.equal(yml.match(/artifact-ids: \$\{\{ needs\.prepare\.outputs\.artifact/g)?.length,2);
+  assert.match(yml, /steps\.retained\.outputs\.id \|\| steps\.upload\.outputs\.artifact-id/);
+  assert.match(yml, /PUBLICATION_ARTIFACT: document-scanner-publication-\$\{\{ github.run_id \}\}/);
+  assert.match(yml, /PAGES_ARTIFACT: github-pages-\$\{\{ github.run_attempt \}\}/);
+  assert.match(yml, /path: publication\/site/);
+  assert.match(yml, /artifact_name: \$\{\{ env\.PAGES_ARTIFACT/);
   assert.match(yml, /needs\.prepare\.outputs\.digest/);
   assert.match(yml, /--commit/);
   assert.match(yml, /needs\.prepare\.outputs\.tag != ''/);
+  assert.match(yml, /needs\.deploy\.result == 'success'/);
+  assert.match(yml, /preflight\(/);
+  assert.equal(yml.match(/node scripts\/verify-pages\.cjs/g)?.length,2);
+  assert.match(yml, /include-hidden-files: true/);
   const pr = read('.github/workflows/build-standalone.yml');
   assert.doesNotMatch(pr, /contents: write|secrets\.|pull_request_target/);
   for (const workflow of [pr, yml]) {
     assert.match(workflow, /node --test scripts\/release\.test\.cjs/);
+    assert.match(workflow, /node scripts\/release-intent\.cjs/);
     assert.match(workflow, /python scripts\/package-release\.py/);
     assert.match(workflow, /persist-credentials: false/);
+    assert.match(workflow, /fetch-depth: 0/);
   }
 });
 
@@ -186,4 +197,84 @@ test('if main advances during uploads, the draft is not published',async t=>{
   await assert.rejects(mock.run(),/main advanced/);
   assert.equal(mock.item.draft,true);
   assert.ok(!mock.writes.includes('publish'));
+});
+
+test('require increasing version for build input changes, not docs-only changes', () => {
+  const {shouldPublish, buildInputs} = require('./release-intent.cjs');
+  assert.equal(shouldPublish(version,version,false),false);
+  assert.equal(shouldPublish('1.1.2',version,true),true);
+  assert.throws(()=>shouldPublish(version,version,true),/increase app.config.json version/);
+  assert.throws(()=>shouldPublish('99.0.0',version,true),/downgrade/);
+  for(const file of ['src','dist','document-scanner.html','app.config.json','scripts/expand-app-info.ps1'])
+    assert.ok(buildInputs.includes(file));
+  assert.ok(!buildInputs.includes('docs'));
+});
+
+test('read-only preflight prevents changed Pages bytes if a release or tag conflicts', async t => {
+  const mock = fixture(t);
+  const options = {github:mock.github,context,dir:mock.dir,digest:mock.digest};
+  await release().preflight(options);
+  assert.deepEqual(mock.writes,[]);
+  mock.tag = {type:'commit',sha};
+  // A read-only client may not see an interrupted draft. Reuse the original
+  // workflow artifact before deploying; never regenerate after an existing tag.
+  await assert.rejects(release().preflight(options),/artifact was not retained/);
+  await release().preflight({...options,allowExistingTag:true});
+  await mock.run();
+  const writes = mock.writes.slice();
+  await release().preflight(options);
+  mock.item.assets[0].digest = 'sha256:' + hash('wrong');
+  await assert.rejects(release().preflight(options),/Digest mismatch/);
+  assert.deepEqual(mock.writes,writes);
+});
+
+test('only a unique, retained immutable artifact for this run can be reused', async () => {
+  const contextForRun={...context,runId:123};
+  const name='document-scanner-publication-123';
+  const query=items=>release().retainedArtifact({
+    context:contextForRun,name,github:{
+      rest:{actions:{listWorkflowRunArtifacts:()=>{}}},
+      paginate:async(_,args)=> {
+        assert.deepEqual(args,{...repo,run_id:123,per_page:100});
+        return items;
+      }
+    }
+  });
+  assert.equal(await query([{name,id:7,expired:false},{name:'unrelated',id:5}]),'7');
+  assert.equal(await query([{name,id:6,expired:true}]),'');
+  await assert.rejects(query([{name,id:6},{name,id:7}]),/Ambiguous/);
+});
+
+test('only explicit disabled Pages may skip; unknown settings and failures do not',async()=>{
+  const {pagesReady}=require('./check-pages.cjs');
+  const response=(status,body,headers={})=>new Response(JSON.stringify(body),{status,headers});
+  const run=responses=>{
+    let cursor=0;
+    return pagesReady({api:'https://api.github.com',repository:repo.owner+'/'+repo.repo,token:'fixture',
+      request:async()=> {
+        assert.ok(cursor<responses.length);
+        const r=responses[cursor++];
+        if(r instanceof Error)throw r;
+        return r;
+      },wait:async()=>{}});
+  };
+  assert.equal(await run([response(200,{html_url:'https://example.test/'})]),true);
+  assert.equal(await run([response(404,{}),response(200,{has_pages:false})]),false);
+  await assert.rejects(run([response(404,{}),response(200,{has_pages:true})]),/did not confirm/);
+  await assert.rejects(run([response(403,{})]),/403/);
+  await assert.rejects(run([response(500,{}),response(503,{}),response(502,{})]),/502/);
+  await assert.rejects(run([new Error('offline'),new Error('offline'),new Error('offline')]),/3 attempts/);
+  assert.equal(await run([response(503,{}),response(200,{html_url:'https://example.test/'})]),true);
+  await assert.rejects(run([response(200,{})]),/malformed/);
+});
+
+test('both live Pages variants must equal the same retained artifact',async t=>{
+  const {verifyPages}=require('./verify-pages.cjs');
+  const mock=fixture(t);
+  writeFileSync(join(mock.dir,'index.html'),'normal');
+  writeFileSync(join(mock.dir,'index.self-extract.html'),'compact');
+  const run=(name)=>verifyPages(mock.dir,{wait:async()=>{},request:async url=>
+    new Response(url.endsWith('index.html')?'normal':name)});
+  await run('compact');
+  await assert.rejects(run('different'),/Unable to confirm live Pages bytes/);
 });

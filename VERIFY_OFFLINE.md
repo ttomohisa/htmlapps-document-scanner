@@ -13,7 +13,7 @@
 11. Enter a custom output filename and confirm `.pdf` is appended when omitted.
 12. Import three synthetic images. Add the first with a shared filter: verify the next clear-corner image keeps its own crop, an ambiguous image pauses for review, and stopping leaves accepted pages editable.
 13. Drag toward a different slot and cancel with Escape or release outside. Confirm neighbors move during the gesture, and cancel does not change order or an existing PDF. Drop on a valid slot and confirm it requires a new PDF.
-14. Generate a PDF with A4 or B&W and an appropriate cap. Compare Custom 1 MB (1,000,000 B) with the preset 1 MB (1,048,576 B), verify an intentionally tiny cap reports an over-limit file, and open the saved output in a PDF viewer.
+14. Generate a PDF with A4 or B&W and an appropriate cap. Compare Custom 1 MB (1,000,000 B) with the preset 1 MiB (1,048,576 B), verify an intentionally tiny cap reports an over-limit file, and open the saved output in a PDF viewer.
 15. Repeat the import/edit/export flow with `dist/index.self-extract.html`.
 16. In desktop Chrome, open `dist/index.html` via `file://` and verify the camera remains off without a permission prompt, including after language switching and image import. Then choose **Start camera** or a camera power control and verify the permission prompt/live preview appears without a server; test Retry after denying once.
 17. Turn the camera off and confirm the browser camera indicator disappears, then turn it on again with Start camera. On narrow phones also test the power control in the camera overlay.

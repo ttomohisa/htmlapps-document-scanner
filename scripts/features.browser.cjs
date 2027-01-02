@@ -239,7 +239,7 @@ test('Custom size stays synchronized, labels exact bytes and does not claim over
   const page=await setup(t);
   await confirmPages(page,1);
   await mobileView(page,'exportSection');
-  await page.getByRole('radio',{name:'1 MB',exact:true}).check();
+  await page.getByRole('radio',{name:'1 MiB',exact:true}).check();
   assert.match(await page.locator('#limitCap').innerText(),/1,048,576 B/);
   await page.getByRole('radio',{name:'Custom',exact:true}).check();
   const input=page.locator('#limitAmount'), unit=page.locator('#limitUnit'), generate=page.locator('#generateBtn');
@@ -335,4 +335,183 @@ test('Phone cards scroll outside the grip and auto-scroll from the grip',async t
   await swipe.cancel();
   assert.deepEqual(await idOrder(page),ids);
   assert.equal(await page.locator('.page-drag-ghost').count(),0);
+});
+
+
+test('Transparent import remains readable in an unlimited PDF and uses one JPEG encode per page',async t=>{
+  const page=await setup(t,{width:1280,height:800});
+  const images=await page.evaluate(()=>[false,true].map(opaque=>{
+    const c=document.createElement('canvas');c.width=360;c.height=480;
+    const ctx=c.getContext('2d');
+    if(opaque){ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);}
+    ctx.fillStyle='#151515';ctx.fillRect(120,120,120,240);
+    ctx.fillStyle='rgba(0,0,255,.5)';ctx.fillRect(270,120,60,240);
+    return c.toDataURL().split(',')[1];
+  }));
+  await page.locator('#fileInput').setInputFiles(images.map((data,i)=>({name:'paper-'+i+'.png',mimeType:'image/png',buffer:Buffer.from(data,'base64')})));
+  for(const i of [0,1]){
+    await page.waitForFunction(n=>document.querySelector('#importProgress').textContent.includes('paper-'+n+'.png'),i);
+    await page.locator('[data-editor-view=corners]').click();
+    await page.locator('#fullImageBtn').click();
+    await page.locator('[data-filter=none]').click();
+    await page.locator('#addPageBtn').click();
+  }
+  await page.locator('#editorDialog').waitFor({state:'hidden'});
+  await page.evaluate(()=>{
+    const original=HTMLCanvasElement.prototype.toBlob;
+    window.jpegEncodes=[];
+    HTMLCanvasElement.prototype.toBlob=function(fn,type,quality){
+      if(type==='image/jpeg')window.jpegEncodes.push([this.width,this.height,quality]);
+      return original.call(this,fn,type,quality);
+    };
+  });
+  await page.locator('#generateBtn').click();
+  await page.locator('#previewPdfLink').waitFor();
+  assert.deepEqual(await page.evaluate(()=>window.jpegEncodes),[[360,480,.881875],[360,480,.881875]]);
+  const pendingDownload=page.waitForEvent('download');
+  await page.locator('#downloadBtn').click();
+  const file=await pendingDownload;
+  const downloaded=require('node:fs').readFileSync(await file.path()).toString('base64');
+  const pixels=await page.evaluate(async b64=>{
+    const pdf=Uint8Array.from(atob(b64),ch=>ch.charCodeAt(0));
+    const text=new TextDecoder('latin1').decode(pdf);
+    const samples=[];
+    for(const m of text.matchAll(/\/Filter \/DCTDecode \/Length (\d+) >>\nstream\n/g)){
+      const offset=m.index+m[0].length;
+      const bm=await createImageBitmap(new Blob([pdf.slice(offset,offset+Number(m[1]))],{type:'image/jpeg'}));
+      const c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;const ctx=c.getContext('2d');ctx.drawImage(bm,0,0);bm.close();
+      samples.push([[40,40],[180,240],[300,240]].map(([x,y])=>Array.from(ctx.getImageData(x,y,1,1).data).slice(0,3)));
+    }
+    return samples;
+  },downloaded);
+  assert.equal(pixels.length,2);
+  for(const [paper,ink,blue] of pixels){
+    assert.ok(paper.every(v=>v>240),paper.join(','));
+    assert.ok(ink.every(v=>v<40),ink.join(','));
+    assert.ok(blue[0]>105&&blue[0]<155&&blue[1]>105&&blue[1]<155&&blue[2]>240,blue.join(','));
+  }
+});
+
+test('A crossed crop cannot be previewed or saved; Full image recovers and an existing PDF stays intact',async t=>{
+  const page=await setup(t,{width:1280,height:800});
+  await confirmPages(page,1);
+  await page.locator('#generateBtn').click();
+  const link=page.locator('#previewPdfLink');await link.waitFor();
+  const uri=await link.getAttribute('href');
+  await page.locator('[data-action=preview]').first().click();
+  await page.locator('[data-editor-view=corners]').click();
+  await page.locator('#fullImageBtn').click();
+  const handle=page.locator('[data-corner="0"]');
+  const box=await handle.boundingBox(), canvas=await page.locator('#cropCanvas').boundingBox();
+  await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+  await page.mouse.down();
+  await page.mouse.move(canvas.x+canvas.width*.76,canvas.y+canvas.height*.76,{steps:5});
+  await page.mouse.up();
+  await page.locator('#cornerError').waitFor();
+  for(const s of ['#addPageBtn','#saveAsNewPageBtn','[data-editor-view=preview]'])assert.ok(await page.locator(s).isDisabled(),s);
+  assert.equal(await page.locator('#pageCount').textContent(),'1');
+  await page.keyboard.press('Escape');
+  assert.equal(await link.getAttribute('href'),uri);
+  await page.locator('[data-action=preview]').first().click();
+  await page.locator('[data-editor-view=corners]').click();
+  await page.locator('#fullImageBtn').click();
+  assert.ok(await page.locator('#saveAsNewPageBtn').isEnabled());
+  await page.locator('#saveAsNewPageBtn').click();
+  await page.locator('#editorDialog').waitFor({state:'hidden'});
+  assert.equal(await page.locator('#pageCount').textContent(),'2');
+  assert.equal(await link.getAttribute('href'),null);
+});
+
+test('Partial imports retain readable counts and failed names and permit an explicit retry',async t=>{
+  // Cover both the smallest phone and desktop, including the ordinary file picker.
+  for(const {width,height,locale} of [{width:320,height:568,locale:'ja'},{width:1360,height:820,locale:'en'}]){
+    const page=await setup(t,{width,height,locale,touch:width<=600});
+    const [first,last]=await sampleImages(page,2);
+    const unreadable={name:'unreadable-form.png',mimeType:'image/png',buffer:Buffer.alloc(0)};
+    await page.locator('#fileInputFallback').setInputFiles([first,unreadable,last]);
+    await page.locator('#editorDialog[open]').waitFor();
+    await page.locator('#addPageBtn').click();
+    await page.locator('#importProgress').filter({hasText:last.name}).waitFor();
+    await page.locator('#addPageBtn').click();
+    const report=page.locator('#importReportDialog[open]');
+    await report.waitFor();
+    assert.equal(await page.locator('.page-card').count(),2);
+    assert.equal(await page.locator('#importReportNames').innerText(),unreadable.name);
+    assert.match(await page.locator('#importReportSummary').innerText(),locale==='ja'?/追加 2件・失敗 1件.*未処理 0件/:/Added: 2 · Failed: 1.*Unprocessed: 0/);
+    assert.equal(await page.locator('#importReportTitle').getAttribute('id'),await report.getAttribute('aria-labelledby'));
+    await page.keyboard.press('Escape');
+    if(width<=600)await mobileView(page,'pagesSection');
+    const trigger=page.locator('#importReportBtn');
+    await trigger.focus(); await page.keyboard.press('Enter'); await report.waitFor();
+    const [picker]=await Promise.all([page.waitForEvent('filechooser'),page.locator('#importRetryBtn').click()]);
+    await picker.setFiles([]);
+    assert.ok(await report.isVisible());
+    assert.equal(await page.locator('#importReportNames').innerText(),unreadable.name);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'importReportBtn');
+    await trigger.click(); await report.waitFor();
+    const [retry]=await Promise.all([page.waitForEvent('filechooser'),page.locator('#importRetryBtn').click()]);
+    await retry.setFiles([{...last,name:unreadable.name}]);
+    await page.locator('#editorDialog[open]').waitFor();
+    await page.locator('#addPageBtn').click();
+    await page.locator('#editorDialog').waitFor({state:'hidden'});
+    assert.equal(await page.locator('.page-card').count(),3);
+    assert.equal(await trigger.isVisible(),false);
+  }
+});
+
+test('Over-limit selections report unprocessed count without opening every image',async t=>{
+  const page=await setup(t,{width:390,height:844,locale:'en',touch:true});
+  const [first]=await sampleImages(page,1);
+  await page.locator('#fileInput').setInputFiles(Array.from({length:31},(_,i)=>({...first,name:'image-'+i+'.png'})));
+  await page.locator('#editorDialog[open]').waitFor();
+  await page.locator('#skipImageBtn').click();
+  await page.locator('#importProgress').filter({hasText:'image-1.png'}).waitFor();
+  await page.locator('#stopImportBtn').click();
+  await page.locator('#importReportDialog[open]').waitFor();
+  assert.match(await page.locator('#importReportSummary').innerText(),/Added: 0 · Failed: 0 · Skipped: 1 · Unprocessed: 30/);
+  assert.ok(await page.locator('#importReportLimit').isVisible());
+  assert.equal(await page.locator('.page-card').count(),0);
+});
+
+test('Editor and confirmation have accessible titles; filter selection follows the editor state',async t=>{
+  const page=await setup(t,{width:844,height:390,locale:'en',touch:true});
+  const [sample]=await sampleImages(page,1);
+  await page.locator('#fileInput').setInputFiles(sample);
+  await page.getByRole('dialog',{name:'Correct page'}).waitFor();
+  assert.equal(await page.locator('.filter-btn[aria-pressed=true]').getAttribute('data-filter'),'auto');
+  await page.locator('[data-filter=gray]').click();
+  assert.equal(await page.locator('.filter-btn[aria-pressed=true]').getAttribute('data-filter'),'gray');
+  await page.locator('#addPageBtn').click();
+  await page.locator('#editorDialog').waitFor({state:'hidden'});
+  await page.locator('[data-action=preview]').click();
+  await page.getByRole('dialog',{name:'Preview page'}).waitFor();
+  assert.equal(await page.locator('.filter-btn[aria-pressed=true]').getAttribute('data-filter'),'gray');
+  await page.keyboard.press('Escape');
+  await page.locator('[data-action=delete]').click();
+  const title=await page.locator('#confirmTitle').innerText();
+  assert.ok(await page.getByRole('dialog',{name:title}).isVisible());
+  await page.locator('#confirmCancel').click();
+  assert.equal(await page.locator('.page-card').count(),1);
+});
+
+test('Missed file drops are canceled at narrow and wide viewport sizes',async t=>{
+  const page=await setup(t,{width:700,height:720});
+  await confirmPages(page,1);
+  const order=await idOrder(page);
+  for(const width of [320,700,1360]){
+    await page.setViewportSize({width,height:720});
+    const result=await page.evaluate(()=>{
+      const data=new DataTransfer();
+      data.items.add(new File(['not an image'], 'paper.png',{type:'image/png'}));
+      return ['dragover','drop'].map(type=>{
+        const event=new DragEvent(type,{dataTransfer:data,bubbles:true,cancelable:true});
+        document.body.dispatchEvent(event);
+        return event.defaultPrevented;
+      });
+    });
+    assert.deepEqual(result,[true,true]);
+    assert.deepEqual(await idOrder(page),order);
+    assert.equal(await page.locator('#editorDialog').isVisible(),false);
+  }
 });

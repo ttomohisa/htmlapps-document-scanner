@@ -1,12 +1,19 @@
 # Changelog
 
-## Unreleased
+## 1.1.3 - 2027-01-02
 
 - Match document detection, the live guide and capture to the visible camera preview at every zoom level.
 - Stop the camera when the tab is hidden or the page is left. Returning to the tab keeps the camera off until the user starts it again.
 - Reuse a single WebGL context for perspective correction. Keep large documents editable with a bounded set of page canvases and lossless PNG storage. Release deleted pages when Undo expires.
-- Display measured PDF sizes in decimal KB and MB. Keep the existing preset limits and compare exact byte counts.
+- Display measured PDF sizes and custom limits in decimal KB and MB. Explicitly label the unchanged binary size presets in MiB and compare exact bytes.
 - Pin GitHub Pages and build actions to commits and restrict publishing permissions to the deploy job.
+
+- Composite transparent imported images onto white to retain legible content, including in saved and re-edited pages.
+- Block preview, Save, Save as new and automatic batch acceptance for invalid corner geometry, with a localized recovery prompt. Allow small valid manual crops.
+- Encode each unrestricted PDF page once at the previous unrestricted quality and resolution cap.
+- Preserve a batch import outcome and unreadable filenames; prevent navigation on misplaced image drops at any viewport width.
+- Provide accessible editor and confirmation dialog names and selected filter state.
+- Verify the same versioned package and source revision for GitHub Pages and GitHub Release, without treating transient Pages API errors as disabled publishing.
 
 ## 1.1.2 - 2026-12-27
 

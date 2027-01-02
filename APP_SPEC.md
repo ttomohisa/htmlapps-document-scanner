@@ -5,7 +5,7 @@
 - **Purpose:** Turn paper documents into submission-ready PDFs from a phone browser without uploading source images.
 - **Primary users:** People submitting forms to government, school, insurance, workplaces, and other web portals.
 - **Release:** `dist/index.html` and `dist/index.self-extract.html`
-- **Version:** `1.1.2`
+- **Version:** `1.1.3`
 
 ## 2. Core outcome
 A user can photograph or import several paper pages, automatically detect the document, fine-tune four corners, correct perspective, enhance readability, reorder pages, and generate/share one PDF that satisfies common submission constraints.
@@ -29,11 +29,13 @@ A user can photograph or import several paper pages, automatically detect the do
 - Optional auto-capture requires consecutive stable frames in the active scan view. Leaving it cancels a pending shutter.
 - Image import via the image picker (`accept="image/*"`) or, on compact screens, a separate ordinary file picker without an accept filter. Both support multiple images, with current filename/queue position, separate Skip image and Stop import actions, and Close/Escape stopping remaining images while retaining added pages.
 - In a multi-image import, users may explicitly apply the current filter to the remaining images. Detect corners afresh for each image and accept automatically only when all edges have strong evidence. If uncertain, open the editor and require another opt-in before processing the rest automatically. Stop immediately while keeping all added pages and their editable sources.
+- If an image cannot be read or a selection exceeds 30 files, completion reports added, failed, skipped and unprocessed counts plus unreadable filenames. The report is available again in Pages until the next import completes. Re-selecting files does not remove already added pages. Editor and confirmation dialogs have accessible names; filter buttons announce their selected state. Missed file drops must not navigate away at any viewport width.
 - Local document-corner estimation combines directional edge strength, inside/outside paper contrast, robust line fitting, edge coverage, and quadrilateral geometry. When detection fails, the editor starts with the entire image selected for manual review.
 - Editor can switch between an actual corrected-result preview and a four-corner touch adjustment view with accessible reset and full-image actions.
 - The editor keeps zoom controls outside the crop surface, including on short viewports. On narrow screens the save action stays visible. Dragging a corner shows a magnified view of the source under that handle.
 - On desktop, the editor keeps the source or corrected image beside its tools. Focused corner handles move one source pixel per arrow key press, or ten with Shift.
-- Perspective correction using WebGL, with a Canvas 2D fallback.
+- Composite imported alpha onto white before detection, editing and export.
+- Perspective correction using WebGL, with a Canvas 2D fallback. Reject overlapping, crossed, reversed, collinear or degenerate manual corner selections without enforcing the detector’s minimum coverage on manual crops.
 - Filters: No enhancement, Auto (conservative smooth illumination/levels correction with color preservation), Color (light contrast correction), Grayscale, B&W.
 - Page cards include Preview so a saved working page can be reopened to change filter/corners before PDF generation. In that editor, Save as new page inserts an independently editable crop/filter/rotation variant immediately after the original while leaving it unchanged. Save still updates the original; Close/Escape discards the draft.
 - Users can rotate and delete pages from the page cards. Single-page deletion and Delete all offer Undo for the most recent deletion for five seconds, retaining editable sources and order. Discard that history when the offer expires.
@@ -45,7 +47,7 @@ A user can photograph or import several paper pages, automatically detect the do
 - Desktop users can drop multiple image files into the import area or start the camera there. At widths of 960 px and above, PDF settings sit alongside the import area and page list.
 - PDF output generated without a server or third-party runtime library.
 - A4 and original-ratio paper modes.
-- Legacy size presets remain 1,048,576, 2,097,152 and 5,242,880 bytes. File size displays and custom KB/MB entries use decimal units. Custom entries must resolve to a positive whole number of bytes. Show the exact cap and measured bytes, and warn if still above the cap after JPEG quality and resolution adjustments.
+- The 1, 2 and 5 MiB presets retain their exact limits of 1,048,576, 2,097,152 and 5,242,880 bytes. File size displays and custom KB/MB entries use decimal units. Custom entries must resolve to a positive whole number of bytes. Show the exact cap and measured bytes, and warn if still above the cap after JPEG quality and resolution adjustments.
 - The phone PDF view groups paper, color and size limit into three rows and reports the page count, measured size and selected limit together. Show the result above the fixed navigation after generation.
 - Output filename editing with a sane default; invalid filesystem characters are replaced and `.pdf` is appended when omitted.
 - Download and Web Share API file sharing when available. Filename-only edits preserve an already generated PDF and update its displayed/download/shared name.
@@ -67,7 +69,7 @@ A user can photograph or import several paper pages, automatically detect the do
 
 ## 7. Performance
 - Detection runs on a downsampled preview (about 360 px live / 520 px after capture or import) to keep mobile CPU use reasonable.
-- Corrected pages are capped to a practical long edge; export may reduce resolution to meet size presets.
+- Corrected pages are capped to a practical long edge; export may reduce resolution to meet size presets. With no limit, encode one JPEG per page at the previous unrestricted quality and resolution cap.
 - Limit the combined pixel count of saved page canvases, including pages available to Undo. Keep additional corrected pages as lossless PNGs for rotation and export. The 30-image selection limit applies per import.
 - Auto-capture detection is throttled.
 
@@ -81,7 +83,7 @@ Current stable Chromium, Safari, and Firefox. The app must keep the camera off o
 - App remains useful when camera is unavailable by offering image import immediately.
 - Auto-detected corners can always be manually corrected, and the user can switch between the corrected result and corner-adjustment views. Corner adjustment supports 1–4× zoom, wheel/pinch zoom, and panning far enough to reach every image edge on desktop and smartphone.
 - A 3-page workflow can be previewed/re-edited, reordered, and exported as one PDF.
-- 1 MB / 2 MB targets reduce JPEG quality/resolution and report whether the final file actually meets the selected limit.
+- 1 MiB / 2 MiB targets reduce JPEG quality/resolution and report whether the final file actually meets the selected limit.
 - PDF output opens in common viewers and has one page object per scanned page.
 - No external runtime resources or unresolved build placeholders in `dist/index.html`.
 - `connect-src 'none'` remains in CSP.

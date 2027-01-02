@@ -72,7 +72,7 @@ test('Mobile PDF choices stay in sync with desktop settings and the measured PDF
   const group = page.locator('fieldset.pdf-choices');
   assert.equal(await group.count(), 3);
   await page.getByRole('radio', {name:'B&W',exact:true}).check();
-  await page.getByRole('radio', {name:'1 MB',exact:true}).check();
+  await page.getByRole('radio', {name:'1 MiB',exact:true}).check();
   await page.setViewportSize({width:1100,height:800});
   assert.equal(await page.locator('#limitSelect').inputValue(), '1048576');
   assert.equal(await page.locator('#colorSelect').inputValue(), 'bw');
@@ -84,7 +84,7 @@ test('Mobile PDF choices stay in sync with desktop settings and the measured PDF
   await page.locator('#resultCard').waitFor();
   const facts = await page.locator('#pdfFacts').innerText();
   assert.match(facts, /2ページ/);
-  assert.match(facts, /上限 1 MB/);
+  assert.match(facts, /上限 1 MiB/);
   assert.ok(facts.includes(await page.locator('#resultSize').textContent()));
   assert.ok(await page.locator('#previewPdfLink').isVisible());
   await page.getByRole('radio', {name:'指定なし',exact:true}).check();
