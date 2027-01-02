@@ -1,94 +1,233 @@
-name: Deploy standalone app to GitHub Pages
+name: Deploy and release standalone app
 
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
+    branches: [main]
 
 permissions:
   contents: read
-  pages: read
 
 concurrency:
-  group: github-pages
-  cancel-in-progress: true
+  group: document-scanner-publication
+  cancel-in-progress: false
+  queue: max
 
 jobs:
-  build:
+  prepare:
+    if: >-
+      github.repository == 'ttomohisa/htmlapps-document-scanner' &&
+      github.ref == 'refs/heads/main' && !github.event.deleted
     runs-on: windows-latest
     timeout-minutes: 20
+    permissions:
+      actions: read
+      contents: read
+      pages: read
     outputs:
+      tag: ${{ steps.gate.outputs.tag }}
+      artifact: ${{ steps.retained.outputs.id || steps.upload.outputs.artifact-id }}
+      reused: ${{ steps.retained.outputs.id != '' }}
+      digest: ${{ steps.package.outputs.digest }}
       pages-ready: ${{ steps.pages-status.outputs.ready }}
+    env:
+      PUBLICATION_ARTIFACT: document-scanner-publication-${{ github.run_id }}
     steps:
-      - name: Checkout repository
+      - name: Checkout exact revision
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
           persist-credentials: false
 
-      - name: Build and verify standalone HTML
+      - name: Require a version increase for distribution changes
+        id: intent
         shell: pwsh
-        run: ./scripts/check-repository.ps1
+        env:
+          RELEASE_BEFORE: ${{ github.event.before }}
+        run: node scripts/release-intent.cjs
 
-      - name: Check whether GitHub Pages is enabled
+      - name: Compare the version with pre-push main and check release notes
+        id: gate
+        if: steps.intent.outputs.publish == 'true'
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        with:
+          script: |
+            const tag = await require('./.github/scripts/release.cjs').prepare({github, context});
+            if (!tag) throw new Error('Missing version increase');
+            core.setOutput('tag', tag);
+
+      - name: Check whether Pages is enabled
         id: pages-status
+        if: steps.gate.outputs.tag != ''
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          gh api "repos/$env:GITHUB_REPOSITORY/pages" --silent 2>$null
-          if ($LASTEXITCODE -eq 0) {
-            "ready=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
-            Write-Host "GitHub Pages is enabled. The deployment will continue."
-            exit 0
-          }
-          "ready=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
-          @"
-          ## GitHub Pages is not enabled yet
+        run: node scripts/check-pages.cjs
 
-          The standalone HTML was built successfully, but deployment was skipped.
-
-          1. Open **Settings → Pages** in this repository.
-          2. Under **Build and deployment**, set **Source** to **GitHub Actions**.
-          3. Open **Actions**, select this workflow, and choose **Re-run all jobs**.
-          "@ | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
-          exit 0
-
-      - name: Configure GitHub Pages
-        if: steps.pages-status.outputs.ready == 'true'
-        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
-
-      - name: Upload GitHub Pages artifact
-        if: steps.pages-status.outputs.ready == 'true'
-        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
+      # Re-running all jobs must not rebuild different bytes after a draft
+      # has received some or all of the original Release assets.
+      - name: Locate immutable publication artifact from this workflow run
+        id: retained
+        if: steps.gate.outputs.tag != ''
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
         with:
-          path: dist
+          script: |
+            const id = await require('./.github/scripts/release.cjs').retainedArtifact({
+              github, context, name:process.env.PUBLICATION_ARTIFACT
+            });
+            core.setOutput('id',id);
 
-      - name: Upload standalone build artifact
+      - name: Restore the original verified artifact on retry
+        if: steps.retained.outputs.id != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          artifact-ids: ${{ steps.retained.outputs.id }}
+          merge-multiple: true
+          path: publication
+
+      - name: Build and check both standalone variants
+        if: >-
+          steps.retained.outputs.id == '' &&
+          (steps.gate.outputs.tag != '' || github.event_name == 'workflow_dispatch')
+        shell: pwsh
+        run: |
+          ./scripts/check-repository.ps1
+          node --test scripts/release.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw 'Release tests failed' }
+
+      - name: Package the exact verified build for Pages and Release
+        if: steps.gate.outputs.tag != '' && steps.retained.outputs.id == ''
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force publication/site | Out-Null
+          foreach ($file in @('index.html','index.self-extract.html','build-manifest.json','dependency-manifest.json','self-extract-manifest.json','.nojekyll')) {
+            Copy-Item -LiteralPath "dist/$file" -Destination "publication/site/$file" -Force
+          }
+          python scripts/package-release.py --commit $env:GITHUB_SHA --validated publication/site --output publication/release
+          if ($LASTEXITCODE -ne 0) { throw 'Release package failed' }
+
+      - name: Validate manual builds without deploying or publishing
+        if: github.event_name == 'workflow_dispatch'
+        shell: pwsh
+        run: python scripts/package-release.py --commit $env:GITHUB_SHA
+
+      - name: Verify the exact site and four Release assets
+        id: package
+        if: steps.gate.outputs.tag != ''
+        shell: pwsh
+        run: python scripts/package-release.py --commit $env:GITHUB_SHA --validated publication/site --output publication/release --verify
+
+      - name: Retain a single immutable publication artifact
+        id: upload
+        if: steps.gate.outputs.tag != '' && steps.retained.outputs.id == ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: standalone-html-${{ github.sha }}
-          path: |
-            dist/index.html
-            dist/index.self-extract.html
-            dist/dependency-manifest.json
-            dist/self-extract-manifest.json
-            dist/.nojekyll
+          name: ${{ env.PUBLICATION_ARTIFACT }}
+          path: publication/
+          include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
 
   deploy:
-    if: needs.build.outputs.pages-ready == 'true'
-    needs: build
+    needs: prepare
+    if: needs.prepare.outputs.artifact != '' && needs.prepare.outputs.pages-ready == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
+      actions: read
+      contents: read
       pages: write
       id-token: write
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      PAGES_ARTIFACT: github-pages-${{ github.run_attempt }}
+      RELEASE_DIGEST: ${{ needs.prepare.outputs.digest }}
     steps:
+      - name: Checkout exact revision
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Download exact verified artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          artifact-ids: ${{ needs.prepare.outputs.artifact }}
+          merge-multiple: true
+          path: publication
+      - name: Verify flat site and Release files before deploying
+        id: checked
+        run: python scripts/package-release.py --commit "$GITHUB_SHA" --validated publication/site --output publication/release --verify
+      - name: Check release identity and stale main before Pages deployment
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        env:
+          CHECKED_DIGEST: ${{ steps.checked.outputs.digest }}
+          REUSED_ARTIFACT: ${{ needs.prepare.outputs.reused }}
+        with:
+          script: |
+            if (process.env.CHECKED_DIGEST !== process.env.RELEASE_DIGEST) throw new Error('Publication artifact changed');
+            await require('./.github/scripts/release.cjs').preflight({
+              github, context, dir:'publication/release', digest:process.env.RELEASE_DIGEST,
+              allowExistingTag:process.env.REUSED_ARTIFACT === 'true'
+            });
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
+      - name: Upload Pages artifact for this attempt
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
+        with:
+          name: ${{ env.PAGES_ARTIFACT }}
+          path: publication/site
+          include-hidden-files: true
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
+        with:
+          artifact_name: ${{ env.PAGES_ARTIFACT }}
+      - name: Confirm live Pages bytes
+        run: node scripts/verify-pages.cjs publication/site
+
+  publish:
+    needs: [prepare, deploy]
+    if: >-
+      always() && !cancelled() && needs.prepare.result == 'success' &&
+      github.repository == 'ttomohisa/htmlapps-document-scanner' &&
+      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      needs.prepare.outputs.tag != '' && needs.prepare.outputs.artifact != '' &&
+      (needs.deploy.result == 'success' ||
+       (needs.prepare.outputs.pages-ready == 'false' && needs.deploy.result == 'skipped'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Checkout exact revision
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Download the same verified artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          artifact-ids: ${{ needs.prepare.outputs.artifact }}
+          merge-multiple: true
+          path: publication
+      - name: Verify Release files against the exact site
+        id: checked
+        run: python scripts/package-release.py --commit "$GITHUB_SHA" --validated publication/site --output publication/release --verify
+      - name: Confirm Pages still serves the same artifact
+        if: needs.prepare.outputs.pages-ready == 'true'
+        run: node scripts/verify-pages.cjs publication/site
+      - name: Check main and tag, verify uploads, then publish the draft
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        env:
+          RELEASE_DIGEST: ${{ needs.prepare.outputs.digest }}
+          CHECKED_DIGEST: ${{ steps.checked.outputs.digest }}
+        with:
+          script: |
+            if (process.env.CHECKED_DIGEST !== process.env.RELEASE_DIGEST) throw new Error('Publication artifact changed');
+            await require('./.github/scripts/release.cjs').publish({
+              github, context, dir:'publication/release', digest:process.env.RELEASE_DIGEST
+            });

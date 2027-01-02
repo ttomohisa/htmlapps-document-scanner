@@ -68,7 +68,7 @@ function releaseNotes() {
   return notes;
 }
 
-async function publish({github, context, dir = 'release-files', digest}) {
+async function publication({github, context, dir = 'release-files', digest, readOnly = false, allowExistingTag = false}) {
   checkTarget(context);
   const files = verifiedFiles(dir,digest);
   const {repo, sha} = context;
@@ -108,20 +108,8 @@ async function publish({github, context, dir = 'release-files', digest}) {
   const matches = releases.filter(r => r.tag_name === tag);
   assert.ok(matches.length <= 1,'Ambiguous release identity');
   let item = matches[0];
-  if (!await checkTag(true)) {
-    assert.ok(!item,'Existing release is missing its original tag');
-    await checkMain();
-    await git.createRef({...repo,ref:'refs/tags/' + tag,sha});
-    await checkTag();
-  }
-  if (!item) {
-    await checkMain();
-    item = (await repos.createRelease({...repo,tag_name:tag,target_commitish:sha,
-      name,body,draft:true,prerelease:false,make_latest:'false'})).data;
-  }
-  const params = {...repo,release_id:item.id};
-  function remaining(current) {
-    assert.equal(current.id,params.release_id);
+  function remaining(current, expectedId) {
+    assert.equal(current.id,expectedId);
     assert.equal(current.tag_name,tag);
     assert.equal(current.name,name);
     assert.equal(current.body.replaceAll('\r\n','\n').trim(),body,'Unexpected release notes or commit');
@@ -139,7 +127,29 @@ async function publish({github, context, dir = 'release-files', digest}) {
     if (!current.draft) assert.equal(missing.size,0,'Published release is incomplete; refusing changes');
     return missing;
   }
-  const missing = remaining(item);
+  // Verify conflicts using read-only credentials before deploying the same
+  // distribution. A stale or mismatched draft must not permit changed Pages.
+  const tagExists = await checkTag(true);
+  if (!tagExists) assert.ok(!item,'Existing release is missing its original tag');
+  if (item) remaining(item,item.id);
+  if (readOnly && tagExists && !item) assert.ok(allowExistingTag,
+    "Tag exists but the original publication artifact was not retained; refusing to deploy new bytes");
+  await checkMain();
+  if (readOnly) return;
+
+  if (!tagExists) {
+    assert.ok(!item,'Existing release is missing its original tag');
+    await checkMain();
+    await git.createRef({...repo,ref:'refs/tags/' + tag,sha});
+    await checkTag();
+  }
+  if (!item) {
+    await checkMain();
+    item = (await repos.createRelease({...repo,tag_name:tag,target_commitish:sha,
+      name,body,draft:true,prerelease:false,make_latest:'false'})).data;
+  }
+  const params = {...repo,release_id:item.id};
+  const missing = remaining(item,params.release_id);
   if (item.draft) {
     await checkMain();
     for (const [name,data] of missing) {
@@ -147,7 +157,7 @@ async function publish({github, context, dir = 'release-files', digest}) {
       await repos.uploadReleaseAsset({...params,name,data,headers:{'content-type':'application/octet-stream'}});
     }
     item = (await repos.getRelease(params)).data;
-    assert.equal(remaining(item).size,0,'Missing upload');
+    assert.equal(remaining(item,params.release_id).size,0,'Missing upload');
     assert.equal(item.draft,true,'Draft changed during upload');
     await checkTag();
     await checkMain();
@@ -156,7 +166,21 @@ async function publish({github, context, dir = 'release-files', digest}) {
   await checkTag();
   const published = (await repos.getRelease(params)).data;
   assert.equal(published.draft,false);
-  remaining(published);
+  remaining(published,params.release_id);
 }
 
-module.exports = {prepare, publish, isBump};
+async function preflight(options) { return publication({...options, readOnly:true}); }
+async function publish(options) { return publication(options); }
+
+async function retainedArtifact({github, context, name}) {
+  checkTarget(context);
+  const items = await github.paginate(github.rest.actions.listWorkflowRunArtifacts,
+    {...context.repo, run_id: context.runId, per_page:100});
+  const matches = items.filter(item => item.name === name && !item.expired);
+  assert.ok(matches.length <= 1, 'Ambiguous publication artifact');
+  if (!matches.length) return '';
+  assert.ok(Number.isSafeInteger(matches[0].id) && matches[0].id > 0, 'Invalid publication artifact ID');
+  return String(matches[0].id);
+}
+
+module.exports = {prepare, publish, preflight, retainedArtifact, isBump};

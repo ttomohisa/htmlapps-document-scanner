@@ -40,7 +40,7 @@ Japanese UI: [screenshot.png](assets/screenshot.png)
 - Smartphone Scan / Pages / PDF bottom navigation switches page-like views instead of scrolling between sections
 - Editable output filename with automatic `.pdf` extension
 - Optional bulk image import with a shared filter and a pause for uncertain corners
-- Submission presets for **1 MB**, **2 MB**, **A4**, and **B&W**, plus custom size limits
+- Submission presets for **1 MiB**, **2 MiB**, **A4**, and **B&W**, plus custom size limits
 - Adaptive JPEG quality and resolution reduction for file-size limits
 - Portrait and landscape A4 output
 - Pre-submit checks showing the final PDF size and selected conditions
@@ -107,14 +107,14 @@ Turning off the camera, hiding this tab or leaving the page stops the active vid
 | Preset | Behavior |
 | --- | --- |
 | Reset | Restores A4, per-page color, and no size limit |
-| 1 MB | Reduces JPEG quality and resolution as needed to target 1 MB or less |
-| 2 MB | Reduces JPEG quality and resolution as needed to target 2 MB or less |
+| 1 MiB | Targets 1,048,576 bytes or less |
+| 2 MiB | Targets 2,097,152 bytes or less |
 | A4 | Places pages on portrait or landscape A4 sheets |
 | B&W | Generates monochrome document pages |
 
 On desktop, PDF settings sit beside the pages at 960 px and above. On phones, open the **PDF** tab to choose paper, color and size. You can combine these settings in any order.
 
-The displayed file size and **Custom** limits use decimal units. For a submission portal that requires 1,000,000 bytes, enter 1 MB in **Custom**. The original 1 MB, 2 MB and 5 MB presets allow 1,048,576 B, 2,097,152 B and 5,242,880 B respectively. The app compares exact byte counts and flags oversized files. Choose **Open PDF to review** to inspect fine print and margins before submitting.
+The displayed file size and **Custom** limits use decimal units. For a submission portal that requires 1,000,000 bytes, enter 1 MB in **Custom**. The 1 MiB, 2 MiB and 5 MiB presets retain their original limits of 1,048,576 B, 2,097,152 B and 5,242,880 B respectively. The app compares exact byte counts and flags oversized files. Choose **Open PDF to review** to inspect fine print and margins before submitting.
 
 ## Publish with GitHub Pages
 
@@ -122,14 +122,14 @@ The repository includes a workflow that builds the standalone HTML and deploys i
 
 1. Push the repository to GitHub as `htmlapps-document-scanner`.
 2. Open **Settings → Pages → Build and deployment → Source** and select **GitHub Actions**.
-3. Push to `main`, or manually run the Pages deployment workflow from the Actions tab.
+3. Merge a PR with a higher stable version into `main`. The workflow named **Deploy and release standalone app** publishes it.
 4. After a successful deployment, the demo is available at `https://ttomohisa.github.io/htmlapps-document-scanner/`.
 
-Each push to `main` rebuilds and verifies the standalone files before deployment.
+A versioned release builds and verifies both standalone variants, publishes the same artifacts to Pages and GitHub Releases, and checks the live Pages bytes before completing release. A manual workflow dispatch validates a build without publishing. Documentation/test-only changes need not ship a new version. Re-run the original main publication workflow to recover a partial publication while its verified artifact is retained (14 days); it reuses the recorded bytes.
 
 ### GitHub Releases
 
-A version bump on main publishes a GitHub Release after rebuilding and testing that exact commit and checking its release notes. The release includes readable HTML, self-extracting HTML, ZIP and SHA-256 checksums. The job will not move tags or replace existing published files. Changes without a version bump only update Pages. Include matching notes in `docs/releases/vX.Y.Z.md` for a new release.
+A version bump on main publishes a GitHub Release after rebuilding and testing that exact commit and checking its release notes. The release includes readable HTML, self-extracting HTML, ZIP and SHA-256 checksums. The job will not move tags or replace existing published files. Changes to application code or build inputs require a version bump. Pages and Release assets are published from the same verified package. Include matching notes in `docs/releases/vX.Y.Z.md` for a new release.
 
 ## Development and build layout
 
@@ -226,6 +226,8 @@ In **Result**, **Add all with this filter** saves the current page and applies o
 
 When importing multiple images (up to 30 per selection), the editor shows the current filename and position. **Skip image** moves to the next image; **Stop import**, Close, or Escape stops the remaining queue and keeps pages already added. **Full image** includes the complete image boundary, within the existing resolution cap.
 
+If a file cannot be read or a selection exceeds the 30-image limit, the import results show how many files were added, failed, skipped or remain unprocessed. Failed filenames remain available under **Last import results** in Pages until the next import finishes. Choose only the missing files again; the pages already added stay in place.
+
 A completed PDF remains ready when its filename changes. Save and Share use the normalized current filename without rebuilding its contents. Changing pages or PDF settings still requires generating the PDF again. After deleting a page or confirming **Delete all**, you have five seconds to undo the most recent deletion. Undo restores the original editable pages before any newly added pages.
 
 Open a saved page with **Preview**, adjust its crop or readability, then choose **Save as new page** to keep the original and insert a separate editable version immediately after it. **Save changes** still updates that page. Close or Escape discards the draft. The original and copy can be edited, rotated, deleted and restored independently. Canceling a drag or returning it to its starting position keeps the finished PDF ready; a real reorder requires regenerating it.
@@ -245,3 +247,9 @@ Increase mobile navigation contrast and expose the active correction view on tog
 ## v1.1.2
 
 Capture and export settings now have distinct names for assistive technology. Heading levels now follow the structure of the workspace for easier navigation.
+
+## v1.1.3
+
+Transparent areas of imported images are rendered on white paper, including when reopening an editable page. Four corners must define a valid, non-overlapping area before previewing or saving; use **Full image** to reset them. Small valid selections are still supported.
+
+When no size limit is set, the PDF is encoded once per page at the same quality and pixel limit as before. Binary size presets are named MiB and exact custom limits remain decimal KB or MB.

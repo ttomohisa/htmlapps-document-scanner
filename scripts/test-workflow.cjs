@@ -23,13 +23,15 @@ function harness({ realDetection = false } = {}) {
       addEventListener(name, fn) { listeners.set(name, fn); }, fire(name, event = {}) { return listeners.get(name)?.({ type: name, target: el, preventDefault() {}, ...event }); },
       removeEventListener(name) { listeners.delete(name); }, hasListener(name) { return listeners.has(name); }, setPointerCapture(id) { this.capture=id; }, releasePointerCapture() { this.capture=null; }, setAttribute(name, value) { this[name] = value; }, appendChild(child) { (this.children ||= []).push(child); }, remove() {}, focus() {},
       removeAttribute(name) { delete this[name]; },
+      contains(node) { return this===node||(this.children||[]).some(child=>child.contains(node)); },
+      replaceChildren(...children) { this.children=children; },
       click() { if (tag === 'a') downloads.push({ url: this.href, name: this.download }); return this.fire('click'); },
       showModal() { this.open = true; }, close() { this.open = false; this.fire('close'); },
       getBoundingClientRect() { return { width: 900, height: 600, top: 0, left: 0 }; }
     };
     if (tag === 'canvas') {
       el.width = 0; el.height = 0;
-      const ctx = { drawImage() {}, translate() {}, rotate() {},
+      const ctx = { drawImage() {}, fillRect() {}, translate() {}, rotate() {},
         getImageData() { return { data: el.pixels || new Uint8ClampedArray(el.width * el.height * 4) }; },
         createImageData(w, h) { return { data: new Uint8ClampedArray(w * h * 4) }; },
         putImageData(data) { el.pixels = data.data; }
@@ -41,7 +43,7 @@ function harness({ realDetection = false } = {}) {
     return el;
   }
   const $ = id => { if (!elements.has(id)) elements.set(id, element()); return elements.get(id); };
-  const document = { ...element(), querySelector: $, querySelectorAll: () => [], createElement: element, documentElement: {}, body: element() };
+  const document = { ...element(), querySelector: selector => selector==="dialog:modal"?(["#editorDialog","#confirmDialog","#helpDialog","#importReportDialog"].map($).find(el=>el.open)||null):$(selector), querySelectorAll: () => [], createElement: element, documentElement: {}, body: element() };
   const c = vm.createContext({ document, window: element(), addEventListener() {},
     navigator: { language: 'en', canShare: () => true, share: async x => shared.push(x) },
     localStorage: { getItem: () => null }, crypto: webcrypto, innerWidth: 1200, matchMedia: () => ({ matches: false }),
@@ -300,6 +302,9 @@ test('Malformed files continue, queue ignores overlap, and batch is capped at 30
   await h.run('importFiles([{name:"overlap.png"}])'); assert.equal(h.state.editor, first);
   for (let i=2;i<=30;i++) { assert.match(h.$('#importProgress').textContent,new RegExp(`${i}\\s*\\/\\s*30`)); h.$('#skipImageBtn').fire('click'); await tick(); }
   await importing; assert.equal(h.state.editor, null);
+  assert.deepEqual(plain(h.state.importReport),{added:0,skipped:29,selected:32,failures:['bad.png']});
+  assert.equal(h.$('#importReportDialog').open,true);
+  assert.match(h.$('#importReportSummary').textContent,/Added: 0 · Failed: 1 · Skipped: 29 · Unprocessed: 2/);
 });
 test('Delete all requires confirmation and Undo restores exact editable objects in order', async () => {
   const h = harness(), a=page('a'), b=page('b'); h.state.pages=[a,b];
@@ -724,7 +729,7 @@ function editorFocusHarness() {
   Object.defineProperty(grid,'innerHTML',{set(){(grid.children||[]).forEach(disconnect);grid.children=[];},get(){return '';}});
   d.createElement=tag=>{const el=focusable(create(tag));if(tag==='article')el.querySelector=selector=>{const action=selector.match(/^\[data-action="(preview|rotate|delete)"\]$/)?.[1];if(!action||!el.innerHTML.includes('data-action="'+action+'"'))return null;el.actions||={};if(!el.actions[action]){const button=el.actions[action]=focusable(create('button'));button.dataset.action=action;button.card=el;}return el.actions[action];};return el;};
   d.querySelectorAll=selector=>selector==='.page-card'?(grid.children||[]):[];
-  d.querySelector=selector=>selector==='dialog:modal'?(['#editorDialog','#confirmDialog','#helpDialog'].map(query).find(el=>el.open)||null):query(selector);
+  d.querySelector=selector=>selector==='dialog:modal'?(['#editorDialog','#confirmDialog','#helpDialog','#importReportDialog'].map(query).find(el=>el.open)||null):query(selector);
   for(const selector of ['#mobileNav button.active','#importBtn','#importRoundBtn'])focusable(query(selector));
   query('#mobileNav button.active').rendered=false;
   const dialog=query('#editorDialog');dialog.close=()=>{dialog.open=false;d.activeElement=d.body;dialog.fire('close');};
@@ -870,14 +875,14 @@ test('File sizes use decimal units and a preset still compares the exact origina
     assert.equal(h.run(`formatBytes(${bytes})`),text);
   }
   h.run("applyPreset('1mb');renderChecks(1048576,selectedSizeLimit())");
-  assert.match(h.$('#pdfFacts').textContent,/1\.05 MB · 1 MB preset/);
+  assert.match(h.$('#pdfFacts').textContent,/1\.05 MB · 1 MiB preset/);
   assert.match(h.$('#limitResult').textContent,/Within size limit · 1,048,576 B \/ 1,048,576 B/);
   h.$('#limitSelect').value='custom';h.$('#limitUnit').value='MB';h.$('#limitAmount').value='1';
   h.run('renderChecks(1048576,selectedSizeLimit())');
   assert.match(h.$('#limitResult').textContent,/Above size limit · 1,048,576 B \/ 1,000,000 B/);
 });
 
-test('Custom cap uses exact decimal bytes without changing 1 MB legacy preset', async () => {
+test('Custom cap uses exact decimal bytes without changing the legacy 1 MiB preset', async () => {
   const h = harness(); h.state.pages = [smallPage(h, 'one')];
   h.run("applyPreset('1mb')");
   assert.equal(h.run('selectedSizeLimit()'),1048576);
@@ -924,4 +929,49 @@ test('A rejected PDF encoder leaves generation controls reusable', async () => {
   h.run('buildPdf=actualBuildPdf');
   await h.run('generatePdf()');
   assert.ok(h.state.lastPdf);
+});
+
+
+test('Manual crop accepts small valid and rejects reversed, overlapping, concave or collinear corners', ()=>{
+  const h=harness();
+  for(const [q,expected] of [
+    [[[0,0],[1000,0],[1000,700],[0,700]],true],
+    [[[40,40],[43,40],[44,45],[40,44]],true],
+    [[[0,0],[1,0],[1,1],[0,1]],true],
+    [[[0,0],[0,0],[1000,700],[0,700]],false],
+    [[[800,550],[1000,0],[1000,700],[0,700]],false],
+    [[[0,0],[1000,700],[1000,0],[0,700]],false],
+    [[[0,0],[0,700],[1000,700],[1000,0]],false],
+    [[[0,0],[100,0],[200,0],[0,700]],false],
+    [[[0,0],[1000,0],[1000,700],[-1,700]],false],
+  ]){
+    h.c.quad=q.map(([x,y])=>({x,y}));
+    assert.equal(h.run('validCrop(quad,1000,700)'),expected,JSON.stringify(q));
+  }
+});
+
+test('Invalid edit disables and guards both save paths until corrected, preserving the original PDF and page',async()=>{
+  const h=harness();smallDecode(h);const p=smallPage(h,'a');h.state.pages=[p];const existing=pdf(h);
+  const {ed,done}=await edit(h,p);
+  ed.corners[0]={...ed.corners[1]};h.run('syncEditorUi()');
+  assert.equal(ed.view,'corners');
+  for(const id of ['#addPageBtn','#saveAsNewPageBtn','#batchAddBtn'])assert.equal(h.$(id).disabled,true,id);
+  assert.equal(h.$('#cornerError').classList.contains('hidden'),false);
+  await h.run('saveEditorPage()');await h.run('saveEditorPage(true)');
+  assert.equal(h.state.pages[0],p);assert.equal(h.state.pages.length,1);assert.equal(h.state.lastPdf.blob,existing);
+  h.$('#fullImageBtn').fire('click');h.run('syncEditorUi()');
+  assert.equal(h.$('#addPageBtn').disabled,false);
+  assert.equal(h.$('#saveAsNewPageBtn').disabled,false);
+  assert.equal(h.$('#cornerError').classList.contains('hidden'),true);
+  await h.run('saveEditorPage(true)');await done;assert.equal(h.state.pages.length,2);
+});
+
+test('Unlimited PDF uses one JPEG per page at the original search quality', async()=>{
+  const h=harness();h.state.pages=[smallPage(h,'a'),smallPage(h,'b'),smallPage(h,'c')];
+  h.run('globalThis.qualities=[];canvasToBlob=async (c,type,q)=>{qualities.push([type,q,c.width,c.height]);return new Blob(["jpeg"],{type});}');
+  await h.run('generatePdf()');
+  const calls=plain(h.run('qualities'));
+  assert.equal(calls.length,3);
+  calls.forEach(call=>assert.deepEqual(call,['image/jpeg',.881875,40,32]));
+  assert.match(await h.state.lastPdf.blob.text(),/\/Count 3/);
 });
